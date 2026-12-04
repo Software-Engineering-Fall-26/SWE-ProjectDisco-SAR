@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
@@ -221,7 +222,8 @@ function Messages() {
             setSelectedConversation(null);
             setMessages([]);
             setUnreadCounts((current) => {
-                const { [conversationId]: _removed, ...remaining } = current;
+                const remaining = { ...current };
+                delete remaining[conversationId];
                 return remaining;
             });
             window.dispatchEvent(new Event("disco:messages-read"));
@@ -452,17 +454,7 @@ function Messages() {
             return;
         }
 
-        let active = true;
-
-        async function markRead() {
-            await markMessagesAsRead(selectedConversation.id);
-        }
-
-        markRead();
-
-        return () => {
-            active = false;
-        };
+        markMessagesAsRead(selectedConversation.id);
     }, [selectedConversation?.id, user?.id, loadingMessages]);
 
     useEffect(() => {
