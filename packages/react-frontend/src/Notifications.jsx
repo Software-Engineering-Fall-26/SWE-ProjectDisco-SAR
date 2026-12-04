@@ -145,7 +145,8 @@ function Notifications() {
         <p className="page-kicker">Activity</p>
         <h1>Notifications</h1>
         <p className="page-intro">
-          Keep track of likes, comments, and collaboration requests for your ideas.
+          Keep track of likes, comments, and collaboration requests for your
+          ideas.
         </p>
       </header>
 
@@ -161,7 +162,10 @@ function Notifications() {
         </button>
       </div>
 
-      <section className="notification-settings" aria-labelledby="notification-settings-title">
+      <section
+        className="notification-settings"
+        aria-labelledby="notification-settings-title"
+      >
         <div>
           <h2 id="notification-settings-title">Notification settings</h2>
           <p>Choose which activity you want to receive notifications for.</p>

@@ -492,8 +492,7 @@ function Ideas() {
   const selectedEnhancementApplied =
     selectedEnhancement?.result &&
     selectedIdea.title === selectedEnhancement.result.enhancedTitle &&
-    selectedIdea.description ===
-      selectedEnhancement.result.enhancedDescription;
+    selectedIdea.description === selectedEnhancement.result.enhancedDescription;
   const selectedReview = selectedIdea ? reviewPublicIdea(selectedIdea) : null;
   const selectedFlagged = Boolean(
     selectedIdea?.is_public && selectedReview && !selectedReview.allowed,
@@ -513,8 +512,7 @@ function Ideas() {
           Write the idea, then enhance it. You get a sharper version and the
           specific changes that would make it stronger. Open an idea to find
           investors who publicly back that niche. It stays private until you
-          publish. Inappropriate ideas can't be published, and Disco flags
-          why.
+          publish. Inappropriate ideas can't be published, and Disco flags why.
         </p>
       </header>
 

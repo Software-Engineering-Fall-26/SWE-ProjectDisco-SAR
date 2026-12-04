@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-
 import { useAuth } from "./useAuth";
 import {
   fetchProfile,
@@ -291,7 +290,7 @@ function Profile() {
     event.preventDefault();
 
     if (deleteConfirmation !== "DELETE") {
-      setError('Type DELETE to confirm account deletion.');
+      setError("Type DELETE to confirm account deletion.");
       return;
     }
 
@@ -461,7 +460,11 @@ function Profile() {
             </span>
           </label>
 
-          <button type="button" className="btn-secondary" onClick={addCustomTopic}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={addCustomTopic}
+          >
             Add topic
           </button>
 
@@ -503,7 +506,6 @@ function Profile() {
             Allow messages from other members
           </label>
 
-
           <div className="browser-notifications-setting">
             <button
               type="button"
@@ -516,7 +518,8 @@ function Profile() {
                 : "Enable browser notifications"}
             </button>
             <span className="field-hint">
-              Get a popup for a new message when Disco is open in a background tab.
+              Get a popup for a new message when Disco is open in a background
+              tab.
             </span>
           </div>
         </section>
@@ -600,10 +603,14 @@ function Profile() {
         </button>
 
         {showDeleteConfirmation && (
-          <form className="delete-account-confirmation" onSubmit={handleDeleteAccount}>
+          <form
+            className="delete-account-confirmation"
+            onSubmit={handleDeleteAccount}
+          >
             <p>
               This permanently deletes your account, profile, ideas, comments,
-              messages, LinkedIn connection, and profile photo. This cannot be undone.
+              messages, LinkedIn connection, and profile photo. This cannot be
+              undone.
             </p>
             <label>
               Type <strong>DELETE</strong> to confirm
@@ -633,7 +640,9 @@ function Profile() {
                 className="delete-account-button"
                 disabled={deletingAccount || deleteConfirmation !== "DELETE"}
               >
-                {deletingAccount ? "Deleting account..." : "Permanently delete account"}
+                {deletingAccount
+                  ? "Deleting account..."
+                  : "Permanently delete account"}
               </button>
             </div>
           </form>

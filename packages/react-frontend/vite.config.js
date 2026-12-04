@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
       setupFiles: "./src/test/setup.js",
       globals: true,
       css: true,
-    exclude: ["tests/ui/**", "node_modules/**", "dist/**"],
+      exclude: ["tests/ui/**", "node_modules/**", "dist/**"],
     },
   };
 });

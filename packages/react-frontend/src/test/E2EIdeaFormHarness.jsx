@@ -15,9 +15,7 @@ export default function E2EIdeaFormHarness() {
   return (
     <main className="page-shell">
       <IdeaForm onSave={saveIdea} />
-      {savedIdea && (
-        <p role="status">Idea saved: {savedIdea.title}</p>
-      )}
+      {savedIdea && <p role="status">Idea saved: {savedIdea.title}</p>}
     </main>
   );
 }

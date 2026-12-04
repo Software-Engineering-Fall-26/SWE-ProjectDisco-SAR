@@ -50,7 +50,10 @@ describe("IdeaComments", () => {
     await user.type(input, "  Helpful feedback  ");
     await user.click(screen.getByRole("button", { name: "Post comment" }));
 
-    expect(createIdeaComment).toHaveBeenCalledWith("idea-1", "Helpful feedback");
+    expect(createIdeaComment).toHaveBeenCalledWith(
+      "idea-1",
+      "Helpful feedback",
+    );
     expect(input).toHaveValue("");
     expect(screen.getByText("Helpful feedback")).toBeInTheDocument();
   });
@@ -69,10 +72,14 @@ describe("IdeaComments", () => {
   });
 
   it("shows a loading error from the comments service", async () => {
-    getIdeaComments.mockRejectedValueOnce(new Error("Could not load comments."));
+    getIdeaComments.mockRejectedValueOnce(
+      new Error("Could not load comments."),
+    );
 
     render(<IdeaComments ideaId="idea-1" currentUserId="user-1" />);
 
-    expect(await screen.findByText("Could not load comments.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not load comments."),
+    ).toBeInTheDocument();
   });
 });

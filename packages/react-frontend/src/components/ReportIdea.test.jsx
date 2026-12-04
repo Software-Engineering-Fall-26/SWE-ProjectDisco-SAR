@@ -13,9 +13,14 @@ describe("ReportIdea", () => {
   it("requires a note when the user selects Something else", async () => {
     const user = userEvent.setup();
 
-    render(<ReportIdea ideaId="idea-1" onCancel={vi.fn()} onReported={vi.fn()} />);
+    render(
+      <ReportIdea ideaId="idea-1" onCancel={vi.fn()} onReported={vi.fn()} />,
+    );
 
-    await user.selectOptions(screen.getByLabelText("What's wrong"), "Something else");
+    await user.selectOptions(
+      screen.getByLabelText("What's wrong"),
+      "Something else",
+    );
     await user.click(screen.getByRole("button", { name: "Submit report" }));
 
     expect(screen.getByLabelText(/^Details/)).toBeRequired();
@@ -27,7 +32,9 @@ describe("ReportIdea", () => {
     const onReported = vi.fn();
     reportPublicIdea.mockResolvedValueOnce();
 
-    render(<ReportIdea ideaId="idea-1" onCancel={vi.fn()} onReported={onReported} />);
+    render(
+      <ReportIdea ideaId="idea-1" onCancel={vi.fn()} onReported={onReported} />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Submit report" }));
 
@@ -41,12 +48,18 @@ describe("ReportIdea", () => {
 
   it("shows the API error when reporting fails", async () => {
     const user = userEvent.setup();
-    reportPublicIdea.mockRejectedValueOnce(new Error("Could not submit report."));
+    reportPublicIdea.mockRejectedValueOnce(
+      new Error("Could not submit report."),
+    );
 
-    render(<ReportIdea ideaId="idea-1" onCancel={vi.fn()} onReported={vi.fn()} />);
+    render(
+      <ReportIdea ideaId="idea-1" onCancel={vi.fn()} onReported={vi.fn()} />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Submit report" }));
 
-    expect(await screen.findByText("Could not submit report.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not submit report."),
+    ).toBeInTheDocument();
   });
 });

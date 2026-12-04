@@ -91,7 +91,8 @@ function PublicProfile() {
 
   const { profile, avatarUrl, ideas } = member;
   const username = ideas[0]?.author_username?.trim();
-  const displayName = profile.display_name?.trim() || username || "Disco member";
+  const displayName =
+    profile.display_name?.trim() || username || "Disco member";
 
   return (
     <div className="public-profile-page">

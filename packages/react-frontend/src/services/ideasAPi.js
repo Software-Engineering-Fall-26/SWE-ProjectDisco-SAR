@@ -5,8 +5,7 @@ import { getReportedIdeaIds } from "./reportsApi";
 const IDEA_COLUMNS =
   "id, user_id, title, description, looking_for, is_public, author_username, created_at";
 
-const IDEA_COLUMNS_WITH_MODERATION =
-  `${IDEA_COLUMNS}, moderation_status, moderation_reason`;
+const IDEA_COLUMNS_WITH_MODERATION = `${IDEA_COLUMNS}, moderation_status, moderation_reason`;
 
 function requireSupabase() {
   if (!supabase) {

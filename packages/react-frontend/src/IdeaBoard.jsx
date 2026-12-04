@@ -459,8 +459,7 @@ function IdeaBoard() {
                             : "Request to collaborate"}
                   </span>
                   <span aria-hidden="true">
-                    {requestStatus === "pending" ||
-                    requestStatus === "accepted"
+                    {requestStatus === "pending" || requestStatus === "accepted"
                       ? "✓"
                       : "→"}
                   </span>
