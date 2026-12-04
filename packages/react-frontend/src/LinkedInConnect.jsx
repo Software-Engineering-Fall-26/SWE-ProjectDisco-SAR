@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 
 import { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
