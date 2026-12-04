@@ -32,4 +32,25 @@ describe("authentication messages", () => {
       describeSignupResult({ user: { identities: [{}] }, session: null }),
     ).toMatchObject({ needsConfirmation: true });
   });
+
+  it("explains how to fix a weak password", () => {
+    expect(
+      formatAuthError(
+        { code: "weak_password", message: "Password should be at least 6 characters." },
+        "signup",
+      ),
+    ).toContain("stronger password");
+  });
+
+  it("preserves an unexpected error message for useful troubleshooting", () => {
+    expect(
+      formatAuthError({ message: "Service is temporarily unavailable." }, "login"),
+    ).toBe("Service is temporarily unavailable.");
+  });
+
+  it("marks a sign-up response with a session as signed in", () => {
+    expect(
+      describeSignupResult({ user: { identities: [{}] }, session: { access_token: "token" } }),
+    ).toEqual({ signedIn: true });
+  });
 });

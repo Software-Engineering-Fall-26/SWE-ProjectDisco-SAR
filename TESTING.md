@@ -63,7 +63,11 @@ npx playwright test --headed
   moderation decisions and board filtering, including illegal content and a
   reported idea.
 - `packages/react-frontend/src/authMessages.test.js` verifies authentication
-  error messages and sign-up result states.
+  error messages and sign-up result states, including weak passwords,
+  unexpected service errors, confirmation, and immediate sign-in.
+- `packages/react-frontend/src/services/browserNotifications.test.js` verifies
+  permission handling, the local enable/disable choice, background-only
+  notification display, and message validation.
 
 These tests call isolated helper/service functions only. They require no live
 Supabase project, network access, or test account.
@@ -75,6 +79,19 @@ real `IdeaForm`, collaborator selector, visibility controls, moderation rules,
 and save callback boundary. It checks that prohibited public content cannot be
 saved and that a valid private idea is submitted with its selected collaborator
 need.
+
+Additional component-integration coverage includes:
+
+- `LookingForSelect.test.jsx`: choosing values, keyboard open/close behavior,
+  and editing an existing custom value.
+- `ReportIdea.test.jsx`: report validation, successful submission, and a
+  service error shown to the user.
+- `IdeaComments.test.jsx`: comment loading, posting, deletion, and a loading
+  error shown to the user.
+- `IdeasTable.test.jsx`: empty-state messaging, public/private/flagged idea
+  badges, and selecting an idea from the list.
+- `IdeaDetailModal.test.jsx`: displayed idea data and accessible close behavior
+  through both Escape and the close button.
 
 ### UI tests
 
