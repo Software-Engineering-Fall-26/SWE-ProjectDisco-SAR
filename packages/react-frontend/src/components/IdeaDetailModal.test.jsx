@@ -30,8 +30,12 @@ describe("IdeaDetailModal", () => {
   it("shows idea details and the public visibility badge", () => {
     renderModal();
 
-    expect(screen.getByRole("dialog", { name: "Neighborhood tool library" })).toBeInTheDocument();
-    expect(screen.getByText("Borrow useful tools from nearby neighbors.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Neighborhood tool library" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Borrow useful tools from nearby neighbors."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Looking for Developers")).toBeInTheDocument();
     expect(screen.getByText("Public")).toBeInTheDocument();
   });
@@ -49,10 +53,14 @@ describe("IdeaDetailModal", () => {
     const user = userEvent.setup();
     const onClose = renderModal();
 
-    await user.click(screen.getByText("Borrow useful tools from nearby neighbors."));
+    await user.click(
+      screen.getByText("Borrow useful tools from nearby neighbors."),
+    );
     expect(onClose).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Close idea details" }));
+    await user.click(
+      screen.getByRole("button", { name: "Close idea details" }),
+    );
     expect(onClose).toHaveBeenCalledOnce();
   });
 });

@@ -8,7 +8,11 @@ describe("IdeasTable", () => {
   it("shows a useful empty state when the user has no ideas", () => {
     render(<IdeasTable ideas={[]} onSelectIdea={vi.fn()} />);
 
-    expect(screen.getByText("No ideas yet. Start with a rough one above, then enhance it.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "No ideas yet. Start with a rough one above, then enhance it.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows public and private ideas with the appropriate badges", () => {
@@ -16,8 +20,18 @@ describe("IdeasTable", () => {
       <IdeasTable
         onSelectIdea={vi.fn()}
         ideas={[
-          { id: "public", title: "Study group finder", description: "Find study partners", is_public: true },
-          { id: "private", title: "Private notes", description: "Only for me", is_public: false },
+          {
+            id: "public",
+            title: "Study group finder",
+            description: "Find study partners",
+            is_public: true,
+          },
+          {
+            id: "private",
+            title: "Private notes",
+            description: "Only for me",
+            is_public: false,
+          },
         ]}
       />,
     );

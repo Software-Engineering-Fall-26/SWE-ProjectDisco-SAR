@@ -10,7 +10,10 @@ import {
 
 const STORAGE_KEY = "disco-browser-notifications-enabled";
 
-function setNotificationMock({ permission = "granted", requestPermission } = {}) {
+function setNotificationMock({
+  permission = "granted",
+  requestPermission,
+} = {}) {
   const NotificationMock = vi.fn(function NotificationMock(title, options) {
     this.title = title;
     this.options = options;

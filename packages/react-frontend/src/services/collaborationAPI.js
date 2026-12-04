@@ -1,6 +1,4 @@
-
 import { supabase } from "../supabaseClient";
-
 
 export async function sendCollaborationRequest(idea) {
   if (!supabase) {
@@ -21,22 +19,18 @@ export async function sendCollaborationRequest(idea) {
   }
 
   if (!idea?.id || !idea?.user_id) {
-    throw new Error(
-      "This idea is missing required information."
-    );
+    throw new Error("This idea is missing required information.");
   }
 
   if (idea.user_id === user.id) {
-    throw new Error(
-      "You cannot request collaboration on your own idea."
-    );
+    throw new Error("You cannot request collaboration on your own idea.");
   }
 
   const { data: requestId, error } = await supabase.rpc(
     "resend_collaboration_request",
     {
       p_idea_id: idea.id,
-    }
+    },
   );
 
   if (error) {
@@ -48,8 +42,6 @@ export async function sendCollaborationRequest(idea) {
     status: "pending",
   };
 }
-
-
 
 export async function fetchIncomingCollaborationRequests(userId) {
   if (!userId) return [];
@@ -65,19 +57,11 @@ export async function fetchIncomingCollaborationRequests(userId) {
   if (!requests?.length) return [];
 
   const ideaIds = [...new Set(requests.map((r) => r.idea_id))];
-  const requesterIds = [
-    ...new Set(requests.map((r) => r.requester_id)),
-  ];
+  const requesterIds = [...new Set(requests.map((r) => r.requester_id))];
 
   const [ideasResult, profilesResult] = await Promise.all([
-    supabase
-      .from("ideas")
-      .select("id, title")
-      .in("id", ideaIds),
-    supabase
-      .from("profiles")
-      .select("id, display_name")
-      .in("id", requesterIds),
+    supabase.from("ideas").select("id, title").in("id", ideaIds),
+    supabase.from("profiles").select("id, display_name").in("id", requesterIds),
   ]);
 
   if (ideasResult.error) {
@@ -93,26 +77,22 @@ export async function fetchIncomingCollaborationRequests(userId) {
   return requests.map((request) => ({
     ...request,
     ideaTitle:
-      ideasResult.data?.find((idea) => idea.id === request.idea_id)
-        ?.title || "Untitled idea",
+      ideasResult.data?.find((idea) => idea.id === request.idea_id)?.title ||
+      "Untitled idea",
     requesterName:
       profilesResult.data?.find(
-        (profile) => profile.id === request.requester_id
+        (profile) => profile.id === request.requester_id,
       )?.display_name || "A member",
   }));
 }
 
-
-export async function respondToCollaborationRequest(
-  requestId,
-  accept
-) {
+export async function respondToCollaborationRequest(requestId, accept) {
   const { data, error } = await supabase.rpc(
     "respond_to_collaboration_request",
     {
       p_request_id: requestId,
       p_accept: accept,
-    }
+    },
   );
 
   if (error) {
@@ -125,12 +105,9 @@ export async function respondToCollaborationRequest(
 }
 
 export async function resendCollaborationRequest(ideaId) {
-  const { data, error } = await supabase.rpc(
-    "resend_collaboration_request",
-    {
-      p_idea_id: ideaId,
-    }
-  );
+  const { data, error } = await supabase.rpc("resend_collaboration_request", {
+    p_idea_id: ideaId,
+  });
 
   if (error) {
     throw new Error(error.message);
@@ -138,7 +115,6 @@ export async function resendCollaborationRequest(ideaId) {
 
   return data;
 }
-
 
 export async function fetchMyCollaborationRequest(ideaId) {
   const {
@@ -161,7 +137,6 @@ export async function fetchMyCollaborationRequest(ideaId) {
   return data;
 }
 
-
 export async function alreadyHasConversation(otherUserId) {
   if (!supabase || !otherUserId) return false;
 
@@ -174,11 +149,10 @@ export async function alreadyHasConversation(otherUserId) {
   if (!user || user.id === otherUserId) return false;
 
   // Find the current user's conversation memberships.
-  const { data: myMemberships, error: myError } =
-    await supabase
-      .from("conversation_members")
-      .select("conversation_id")
-      .eq("user_id", user.id);
+  const { data: myMemberships, error: myError } = await supabase
+    .from("conversation_members")
+    .select("conversation_id")
+    .eq("user_id", user.id);
 
   if (myError) throw myError;
   if (!myMemberships?.length) return false;
@@ -188,32 +162,26 @@ export async function alreadyHasConversation(otherUserId) {
   ];
 
   // Check whether the other person belongs to any of them.
-  const { data: sharedMemberships, error: sharedError } =
-    await supabase
-      .from("conversation_members")
-      .select("conversation_id")
-      .eq("user_id", otherUserId)
-      .in("conversation_id", conversationIds);
+  const { data: sharedMemberships, error: sharedError } = await supabase
+    .from("conversation_members")
+    .select("conversation_id")
+    .eq("user_id", otherUserId)
+    .in("conversation_id", conversationIds);
 
   if (sharedError) throw sharedError;
   if (!sharedMemberships?.length) return false;
 
-  const sharedIds = sharedMemberships.map(
-    (m) => m.conversation_id
-  );
+  const sharedIds = sharedMemberships.map((m) => m.conversation_id);
 
   // Only direct conversations count, not group conversations.
-  const { data: directConversations, error: directError } =
-    await supabase
-      .from("conversations")
-      .select("id")
-      .eq("type", "direct")
-      .in("id", sharedIds)
-      .limit(1);
+  const { data: directConversations, error: directError } = await supabase
+    .from("conversations")
+    .select("id")
+    .eq("type", "direct")
+    .in("id", sharedIds)
+    .limit(1);
 
   if (directError) throw directError;
 
   return (directConversations?.length ?? 0) > 0;
 }
-
-

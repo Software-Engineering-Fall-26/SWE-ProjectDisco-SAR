@@ -220,8 +220,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
     setPreviousDraft(null);
   }
 
-  const showEnhance =
-    !isPublic && (enhancing || enhanceError || enhancement);
+  const showEnhance = !isPublic && (enhancing || enhanceError || enhancement);
   const publishReview = reviewForPublish(currentIdea());
   const visibleFlags = publishReview.allowed ? aiFlags : publishReview.flags;
   const publishBlocked = visibleFlags.length > 0;

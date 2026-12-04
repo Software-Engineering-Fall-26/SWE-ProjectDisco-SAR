@@ -37,9 +37,7 @@ export default function ConnectedAccounts({ user }) {
       setLoading(false);
     }
 
-    const status = new URLSearchParams(
-      window.location.search
-    ).get("linkedin");
+    const status = new URLSearchParams(window.location.search).get("linkedin");
 
     if (status === "success") {
       setMessage("LinkedIn connected successfully.");
@@ -53,7 +51,9 @@ export default function ConnectedAccounts({ user }) {
 
     loadConnection();
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [user?.id]);
 
   async function connectLinkedIn() {
@@ -62,21 +62,25 @@ export default function ConnectedAccounts({ user }) {
     setMessage("");
 
     try {
-      const { data: { session }, error: sessionError } =
-        await supabase.auth.getSession();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
       if (sessionError || !session) {
         throw new Error("Please sign in first.");
       }
 
-      const { data, error } =
-        await supabase.functions.invoke("linkedin-start", {
+      const { data, error } = await supabase.functions.invoke(
+        "linkedin-start",
+        {
           method: "POST",
           body: {},
           headers: {
-            Authorization: `Bearer ${session.access_token}`
-          }
-        });
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        },
+      );
 
       if (error) throw error;
 
@@ -105,9 +109,7 @@ export default function ConnectedAccounts({ user }) {
 
       <div className="connected-account-row">
         <div className="connected-account-info">
-          <span className="social-icon linkedin-icon">
-            in
-          </span>
+          <span className="social-icon linkedin-icon">in</span>
 
           <div>
             <strong>LinkedIn</strong>
@@ -122,23 +124,21 @@ export default function ConnectedAccounts({ user }) {
         </div>
 
         {loading ? (
-            <span className="field-hint">
-                Checking...
-            </span>
+          <span className="field-hint">Checking...</span>
         ) : linkedin ? (
-            <span className="connected-status">
-                <span aria-hidden="true">✓</span>
-                Connected
-            </span>
+          <span className="connected-status">
+            <span aria-hidden="true">✓</span>
+            Connected
+          </span>
         ) : (
-            <button
-                type="button"
-                className="btn-secondary"
-                onClick={connectLinkedIn}
-                disabled={connecting}
-            >
-                {connecting ? "Connecting..." : "Connect"}
-            </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={connectLinkedIn}
+            disabled={connecting}
+          >
+            {connecting ? "Connecting..." : "Connect"}
+          </button>
         )}
       </div>
 

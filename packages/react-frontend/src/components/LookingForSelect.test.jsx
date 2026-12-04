@@ -36,7 +36,11 @@ describe("LookingForSelect", () => {
     const user = userEvent.setup();
 
     render(
-      <LookingForSelect id="looking-for" value="Researchers" onChange={vi.fn()} />,
+      <LookingForSelect
+        id="looking-for"
+        value="Researchers"
+        onChange={vi.fn()}
+      />,
     );
 
     await user.click(screen.getByRole("button", { name: "Researchers" }));

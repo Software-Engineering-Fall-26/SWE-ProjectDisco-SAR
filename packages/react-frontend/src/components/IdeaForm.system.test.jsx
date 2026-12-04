@@ -21,7 +21,9 @@ describe("idea publishing system", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "This idea can't be public",
     );
-    expect(screen.getByRole("button", { name: "Can't publish" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Can't publish" }),
+    ).toBeDisabled();
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -31,7 +33,10 @@ describe("idea publishing system", () => {
 
     render(<IdeaForm onSave={onSave} />);
 
-    await user.type(screen.getByLabelText(/^Title/), "Neighborhood tool library");
+    await user.type(
+      screen.getByLabelText(/^Title/),
+      "Neighborhood tool library",
+    );
     await user.type(
       screen.getByLabelText(/^Description/),
       "Neighbors can borrow tools instead of buying them.",

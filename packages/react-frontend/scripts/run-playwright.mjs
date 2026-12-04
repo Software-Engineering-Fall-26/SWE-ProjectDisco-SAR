@@ -10,11 +10,17 @@ const server = await createServer({
 });
 await server.listen();
 
-const playwrightCli = fileURLToPath(new URL("../node_modules/@playwright/test/cli.js", import.meta.url));
-const child = spawn(process.execPath, [playwrightCli, "test", ...process.argv.slice(2)], {
-  env: { ...process.env, PLAYWRIGHT_EXTERNAL_SERVER: "true" },
-  stdio: "inherit",
-});
+const playwrightCli = fileURLToPath(
+  new URL("../node_modules/@playwright/test/cli.js", import.meta.url),
+);
+const child = spawn(
+  process.execPath,
+  [playwrightCli, "test", ...process.argv.slice(2)],
+  {
+    env: { ...process.env, PLAYWRIGHT_EXTERNAL_SERVER: "true" },
+    stdio: "inherit",
+  },
+);
 
 const exitCode = await new Promise((resolve) => {
   child.on("error", (error) => {

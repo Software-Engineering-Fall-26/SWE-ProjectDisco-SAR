@@ -33,8 +33,6 @@
   letter-spacing: -0.03em;
 }
 
-
-
 .app-layout {
   display: flex;
   width: 100%;
@@ -43,9 +41,6 @@
   overflow: hidden;
   background: var(--bg);
 }
-
-
-
 
 .sidebar {
   display: flex;
@@ -60,7 +55,6 @@
   background: var(--sidebar);
   color: var(--sidebar-ink);
 }
-
 
 .sidebar-brand {
   display: flex;
@@ -119,7 +113,6 @@
 .account-link {
   margin-top: auto;
 }
-
 
 .page-content {
   flex: 1;
@@ -1442,7 +1435,7 @@
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  line-clamp: 2
+  line-clamp: 2;
 }
 
 .idea-preview-link {
@@ -1908,7 +1901,6 @@
   gap: 10px;
 }
 
-
 .delete-account-section {
   max-width: none;
   margin-top: 28px;
@@ -2094,7 +2086,6 @@
   margin-top: 8px;
 }
 
-
 /* ==========================================
    AUTH - GOOGLE LOGIN
 ========================================== */
@@ -2254,7 +2245,6 @@
     flex-shrink: 0;
     overflow: visible;
   }
-
 
   .sidebar-brand {
     width: 100%;
@@ -2722,23 +2712,23 @@
 }
 
 .unread-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
 
-    background: #ef4444;
-    color: white;
+  background: #ef4444;
+  color: white;
 
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
 
-    margin-left: auto;
-    flex-shrink: 0;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* Messages tab notification indicator */
@@ -2760,7 +2750,6 @@
     0 0 8px rgba(56, 189, 248, 0.8),
     0 0 14px rgba(56, 189, 248, 0.5);
 }
-
 
 /* ==========================================
    PROFILE - CONNECTED SOCIAL ACCOUNTS
@@ -2890,8 +2879,6 @@
   }
 }
 
-
-
 /* LinkedIn connected status */
 
 .profile-page .connected-status {
@@ -2917,7 +2904,6 @@
   font-size: 15px;
   font-weight: 700;
 }
-
 
 /* Request to collaborate button */
 .idea-collaboration-section {
@@ -2959,7 +2945,6 @@
   opacity: 0.65;
   cursor: not-allowed;
 }
-
 
 .collaboration-requests-modal {
   position: relative;
@@ -3008,7 +2993,6 @@
 .collaboration-requests-header button:hover {
   background: #e2e6ec;
 }
-
 
 /* Collaboration Requests button */
 
@@ -3151,4 +3135,3 @@
     width: 100%;
   }
 }
-

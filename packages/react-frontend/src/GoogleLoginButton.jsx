@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useAuth } from "./useAuth";
 
@@ -28,23 +27,19 @@ export default function GoogleLoginButton() {
         onClick={handleGoogleLogin}
         disabled={loading}
       >
-
-    <span className="google-logo" aria-hidden="true">
-         <img
+        <span className="google-logo" aria-hidden="true">
+          <img
             src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
             alt=""
             width="20"
             height="20"
-        />
-    </span>
-
+          />
+        </span>
 
         {loading ? "Connecting..." : "Continue with Google"}
       </button>
 
-      {error && (
-        <p className="error-message">{error}</p>
-      )}
+      {error && <p className="error-message">{error}</p>}
     </div>
   );
 }

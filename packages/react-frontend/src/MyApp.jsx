@@ -19,7 +19,6 @@ import {
   showBrowserNotification,
 } from "./services/browserNotifications";
 
-
 function AppLayout() {
   const { user } = useAuth();
   const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
@@ -105,9 +104,7 @@ function AppLayout() {
 
         if (!active || version !== refreshVersion) return;
 
-        const hasUnread = Object.values(counts).some(
-          (count) => count > 0
-        );
+        const hasUnread = Object.values(counts).some((count) => count > 0);
 
         console.log("Setting blue dot visibility to:", hasUnread);
 
@@ -147,7 +144,7 @@ function AppLayout() {
                   refreshUnreadStatus();
                   showBrowserMessageNotification(payload.new);
                 }
-              }
+              },
             )
             .subscribe((status) => {
               if (status === "SUBSCRIBED") {
@@ -172,7 +169,7 @@ function AppLayout() {
             (payload) => {
               console.log("Read status updated:", payload);
               refreshUnreadStatus();
-            }
+            },
           )
           .subscribe((status) => {
             console.log("Read channel status:", status);
@@ -192,10 +189,7 @@ function AppLayout() {
 
     // Immediately refresh when the user reads messages
     // in this browser tab.
-    window.addEventListener(
-      "disco:messages-read",
-      refreshUnreadStatus
-    );
+    window.addEventListener("disco:messages-read", refreshUnreadStatus);
 
     // Refresh when returning to the browser tab.
     function handleVisibilityChange() {
@@ -204,25 +198,16 @@ function AppLayout() {
       }
     }
 
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     initializeNotifications();
 
     return () => {
       active = false;
 
-      window.removeEventListener(
-        "disco:messages-read",
-        refreshUnreadStatus
-      );
+      window.removeEventListener("disco:messages-read", refreshUnreadStatus);
 
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
 
       channels.forEach((channel) => {
         supabase.removeChannel(channel);
@@ -275,10 +260,7 @@ function AppLayout() {
           </NavLink>
         </div>
 
-        <NavLink
-          to="/profile"
-          className="sidebar-link account-link"
-        >
+        <NavLink to="/profile" className="sidebar-link account-link">
           Account
         </NavLink>
       </nav>

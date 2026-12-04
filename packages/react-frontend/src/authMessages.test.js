@@ -5,10 +5,7 @@ import { describeSignupResult, formatAuthError } from "./authMessages";
 describe("authentication messages", () => {
   it("gives signup users a helpful rate-limit message", () => {
     expect(
-      formatAuthError(
-        { status: 429, message: "Too many requests" },
-        "signup",
-      ),
+      formatAuthError({ status: 429, message: "Too many requests" }, "signup"),
     ).toContain("Too many signup attempts");
   });
 
@@ -36,7 +33,10 @@ describe("authentication messages", () => {
   it("explains how to fix a weak password", () => {
     expect(
       formatAuthError(
-        { code: "weak_password", message: "Password should be at least 6 characters." },
+        {
+          code: "weak_password",
+          message: "Password should be at least 6 characters.",
+        },
         "signup",
       ),
     ).toContain("stronger password");
@@ -44,13 +44,19 @@ describe("authentication messages", () => {
 
   it("preserves an unexpected error message for useful troubleshooting", () => {
     expect(
-      formatAuthError({ message: "Service is temporarily unavailable." }, "login"),
+      formatAuthError(
+        { message: "Service is temporarily unavailable." },
+        "login",
+      ),
     ).toBe("Service is temporarily unavailable.");
   });
 
   it("marks a sign-up response with a session as signed in", () => {
     expect(
-      describeSignupResult({ user: { identities: [{}] }, session: { access_token: "token" } }),
+      describeSignupResult({
+        user: { identities: [{}] },
+        session: { access_token: "token" },
+      }),
     ).toEqual({ signedIn: true });
   });
 });

@@ -101,10 +101,9 @@ export async function uploadAvatar(userId, file) {
     throw updateError;
   }
 
-  const { data: signedUrlData, error: signedUrlError } =
-    await supabase.storage
-      .from("avatars")
-      .createSignedUrl(avatarPath, 60 * 60);
+  const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+    .from("avatars")
+    .createSignedUrl(avatarPath, 60 * 60);
 
   if (signedUrlError) {
     throw signedUrlError;

@@ -46,10 +46,7 @@ export function disableBrowserNotifications() {
 export function showBrowserNotification({ title, body, tag }) {
   const notificationState = getBrowserNotificationState();
 
-  if (
-    !notificationState.enabled ||
-    document.visibilityState === "visible"
-  ) {
+  if (!notificationState.enabled || document.visibilityState === "visible") {
     return;
   }
 

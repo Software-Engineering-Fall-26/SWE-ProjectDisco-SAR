@@ -56,17 +56,15 @@ export async function fetchNotificationPreferences(userId) {
 }
 
 export async function saveNotificationPreferences(userId, preferences) {
-  const { error } = await supabase
-    .from("notification_preferences")
-    .upsert(
-      {
-        user_id: userId,
-        idea_like: preferences.idea_like,
-        idea_comment: preferences.idea_comment,
-        collaboration_request: preferences.collaboration_request,
-      },
-      { onConflict: "user_id" },
-    );
+  const { error } = await supabase.from("notification_preferences").upsert(
+    {
+      user_id: userId,
+      idea_like: preferences.idea_like,
+      idea_comment: preferences.idea_comment,
+      collaboration_request: preferences.collaboration_request,
+    },
+    { onConflict: "user_id" },
+  );
 
   throwIfError(error);
 }

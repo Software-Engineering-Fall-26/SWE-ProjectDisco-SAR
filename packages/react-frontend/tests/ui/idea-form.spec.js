@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("idea creation", () => {
-  test("saves a valid private idea after the user completes the form", async ({ page }) => {
+  test("saves a valid private idea after the user completes the form", async ({
+    page,
+  }) => {
     await page.goto("/e2e/idea-form");
 
     await page.getByLabel(/^Title/).fill("Neighborhood tool library");
@@ -18,7 +20,9 @@ test.describe("idea creation", () => {
     await expect(page.getByLabel(/^Title/)).toHaveValue("");
   });
 
-  test("stops a prohibited public idea before it can be published", async ({ page }) => {
+  test("stops a prohibited public idea before it can be published", async ({
+    page,
+  }) => {
     await page.goto("/e2e/idea-form");
 
     await page.getByLabel(/^Title/).fill("Fast delivery");

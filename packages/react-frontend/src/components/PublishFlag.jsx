@@ -7,8 +7,8 @@ function PublishFlag({ flags }) {
     <div className="publish-flag" role="alert">
       <h3>This idea can't be public</h3>
       <p>
-        Disco flagged it for the reasons below, so it stays off the Idea
-        Board. Private drafts can still be saved.
+        Disco flagged it for the reasons below, so it stays off the Idea Board.
+        Private drafts can still be saved.
       </p>
       <ul>
         {flags.map((flag) => (
