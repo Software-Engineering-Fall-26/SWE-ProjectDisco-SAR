@@ -376,7 +376,7 @@
 
 .idea-form {
   grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
-  align-items: end;
+  align-items: start;
 }
 
 .idea-form .full-width {
