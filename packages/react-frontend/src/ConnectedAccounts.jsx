@@ -203,9 +203,7 @@ export default function ConnectedAccounts({ user }) {
 
       {!loading && linkedin && (
         <div className="linkedin-url-field">
-          <label htmlFor="linkedin-profile-url">
-            LinkedIn profile URL
-          </label>
+          <label htmlFor="linkedin-profile-url">LinkedIn profile URL</label>
 
           <input
             id="linkedin-profile-url"
