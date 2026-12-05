@@ -376,7 +376,7 @@
 
 .idea-form {
   grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
-  align-items: end;
+  align-items: start;
 }
 
 .idea-form .full-width {
@@ -3134,4 +3134,46 @@
   .collaboration-requests-trigger {
     width: 100%;
   }
+}
+
+.linkedin-profile-link {
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.linkedin-profile-link:hover {
+  color: var(--ink);
+}
+
+/* LinkedIn profile URL */
+
+.linkedin-url-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.linkedin-url-field input {
+  min-width: 0;
+}
+
+.linkedin-url-field .field-hint {
+  margin: 0;
+}
+
+.linkedin-url-field .btn-secondary {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.linkedin-url-field button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
