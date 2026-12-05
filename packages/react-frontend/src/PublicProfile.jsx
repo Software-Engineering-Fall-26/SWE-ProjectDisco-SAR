@@ -141,9 +141,24 @@ function PublicProfile() {
           <h2>Contact</h2>
           <p>
             <strong>LinkedIn</strong> connected
-            {linkedInAccount.display_name
-              ? ` as ${linkedInAccount.display_name}.`
-              : "."}
+            {linkedInAccount.display_name && (
+              <>
+                {" as "}
+                {linkedInAccount.profile_url ? (
+                  <a
+                    href={linkedInAccount.profile_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="linkedin-profile-link"
+                  >
+                    {linkedInAccount.display_name}
+                  </a>
+                ) : (
+                  linkedInAccount.display_name
+                )}
+              </>
+            )}
+            .
           </p>
         </section>
       )}
