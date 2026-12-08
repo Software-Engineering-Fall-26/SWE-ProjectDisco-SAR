@@ -23,17 +23,15 @@ beforeEach(() => {
 
 it("searches for a member and shows the outgoing request after adding them", async () => {
   const user = userEvent.setup();
-  listFriends
-    .mockResolvedValueOnce([])
-    .mockResolvedValueOnce([
-      {
-        id: "r1",
-        user_id: "u2",
-        display_name: "Alex",
-        status: "pending",
-        direction: "outgoing",
-      },
-    ]);
+  listFriends.mockResolvedValueOnce([]).mockResolvedValueOnce([
+    {
+      id: "r1",
+      user_id: "u2",
+      display_name: "Alex",
+      status: "pending",
+      direction: "outgoing",
+    },
+  ]);
   searchFriends.mockResolvedValue([{ id: "u2", display_name: "Alex" }]);
   sendFriendRequest.mockResolvedValue();
   render(<Friends />);
