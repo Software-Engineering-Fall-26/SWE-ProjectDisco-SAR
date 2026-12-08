@@ -2289,7 +2289,127 @@
 
 .messages-page {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1560px;
+}
+
+.messages-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 18px;
+  align-items: start;
+}
+
+.friends-panel {
+  min-width: 0;
+  min-height: 300px;
+  max-height: 650px;
+  overflow-y: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.friends-panel-header {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.friends-panel-header h2 {
+  margin: 0;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.friends-panel-header p {
+  margin: 6px 0 14px;
+  font-size: 13px;
+  color: #6b7280;
+}
+.friends-add {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #cdddf5;
+  border-radius: 8px;
+  color: #1854a6;
+  background: #edf4ff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.friends-panel-empty {
+  padding: 20px 16px;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.friends-panel > .error-message {
+  margin: 16px;
+}
+.friends-requests-link {
+  margin: 12px 16px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #1854a6;
+  cursor: pointer;
+}
+.friend-entry {
+  border-bottom: 1px solid var(--line);
+}
+.friend-select {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.friend-select:hover {
+  background: #f5f8fd;
+}
+.friend-select strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.friend-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  background: #e6f2fd;
+  color: #1854a6;
+  font-weight: 700;
+}
+.friend-entry-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 14px 62px;
+}
+.friend-entry-actions button {
+  border: 1px solid #d8dce3;
+  border-radius: 6px;
+  padding: 7px 9px;
+  background: #fff;
+  cursor: pointer;
+}
+.friend-entry-actions button:first-child {
+  background: #1854a6;
+  border-color: #1854a6;
+  color: white;
+}
+
+@media (max-width: 1100px) {
+  .messages-content {
+    grid-template-columns: 1fr;
+  }
+  .friends-panel {
+    max-height: 360px;
+  }
 }
 
 .messages-page-heading {
