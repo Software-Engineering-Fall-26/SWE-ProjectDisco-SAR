@@ -24,6 +24,7 @@ function notificationTitle(type) {
   if (type === "idea_like") return "Your idea received a like";
   if (type === "idea_comment") return "New comment on your idea";
   if (type === "collaboration_request") return "New collaboration request";
+  if (type === "followed_idea") return "New idea from someone you follow";
   return "New notification";
 }
 
@@ -145,8 +146,8 @@ function Notifications() {
         <p className="page-kicker">Activity</p>
         <h1>Notifications</h1>
         <p className="page-intro">
-          Keep track of likes, comments, and collaboration requests for your
-          ideas.
+          Keep track of likes, comments, collaboration requests, and new public
+          ideas from people you follow.
         </p>
       </header>
 

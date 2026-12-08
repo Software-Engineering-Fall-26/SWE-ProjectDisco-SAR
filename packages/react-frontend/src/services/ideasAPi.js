@@ -87,7 +87,7 @@ export async function getIdeas() {
   );
 }
 
-export async function getPublicIdeas({ userId } = {}) {
+export async function getPublicIdeas({ userId, userIds } = {}) {
   requireSupabase();
 
   await requireUser();
@@ -99,6 +99,9 @@ export async function getPublicIdeas({ userId } = {}) {
 
     if (userId) {
       next = next.eq("user_id", userId);
+    }
+    if (userIds) {
+      next = next.in("user_id", userIds);
     }
 
     return next;
