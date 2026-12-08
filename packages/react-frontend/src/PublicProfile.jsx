@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import FollowButton from "./components/FollowButton";
 
 import {
   fetchPublicLinkedInAccount,
@@ -113,6 +114,7 @@ function PublicProfile() {
           <p className="page-kicker">Disco member</p>
           <h1>{displayName}</h1>
           {username && <p className="public-profile-username">@{username}</p>}
+          <FollowButton key={userId} userId={userId} />
         </div>
       </section>
 

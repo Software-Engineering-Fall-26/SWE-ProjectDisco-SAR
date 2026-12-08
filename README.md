@@ -32,6 +32,20 @@ To persist investor search results, run `supabase/investor_cache.sql` in the
 Supabase SQL editor after `supabase/schema.sql`. Cached results belong to the
 idea's owner and are removed when the idea is deleted.
 
+For friend search and requests, run `supabase/friends.sql` in the Supabase SQL
+editor after `profiles.sql` and `public_profiles.sql`. Only profiles marked public
+are searchable. Existing requests and friendships remain visible to their participants
+if a profile later becomes private.
+To enable messaging a friend from the Friends panel, also run
+`supabase/friend_messaging.sql` after the messaging tables and
+`supabase/conversation_deletion.sql` are installed.
+For following and public-idea notifications, run `supabase/following.sql`
+after `friends.sql`, `notifications.sql`, `public_idea_board.sql`, and
+`idea_moderation.sql`.
+For friends-only idea sharing, run `supabase/friends_only_ideas.sql` after
+`friends.sql`, `public_idea_board.sql`, and `idea_moderation.sql` before using
+the updated frontend.
+
 This project uses Vitest and React Testing Library for unit and system tests,
 and Playwright for browser UI tests. Setup instructions, commands, the testing
 levels, TDD evidence, required local downloads, and known limitations are in

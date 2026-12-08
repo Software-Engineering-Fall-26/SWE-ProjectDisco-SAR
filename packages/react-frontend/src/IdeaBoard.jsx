@@ -6,6 +6,7 @@ import { useAuth } from "./useAuth";
 import IdeaComments from "./components/IdeaComments";
 import IdeaDetailModal from "./components/IdeaDetailModal";
 import ReportIdea from "./components/ReportIdea";
+import FollowButton from "./components/FollowButton";
 import {
   getIdeaLikeSummaries,
   getPublicIdeas,
@@ -405,6 +406,17 @@ function IdeaBoard() {
           }}
           actions={renderLikeButton(selectedIdea)}
         >
+          {selectedIdea.user_id !== user?.id && (
+            <div className="idea-modal-follow">
+              <Link to={`/members/${selectedIdea.user_id}`}>
+                View member profile
+              </Link>
+              <FollowButton
+                key={selectedIdea.user_id}
+                userId={selectedIdea.user_id}
+              />
+            </div>
+          )}
           {selectedIdea.user_id !== user?.id && !reporting && (
             <div className="idea-modal-actions">
               <button

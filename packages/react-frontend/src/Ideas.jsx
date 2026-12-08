@@ -25,6 +25,8 @@ import {
 } from "./services/ideasAPi";
 import PublishFlag from "./components/PublishFlag";
 import { loadInvestorCache, saveInvestorCache } from "./services/investorCache";
+import FollowingFeed from "./components/FollowingFeed";
+import FriendsSharedIdeas from "./components/FriendsSharedIdeas";
 
 function Ideas() {
   const [ideas, setIdeas] = useState([]);
@@ -448,6 +450,7 @@ function Ideas() {
         description: enhancement.enhancedDescription,
         lookingFor: idea.looking_for || "",
         isPublic: Boolean(idea.is_public),
+        isFriendsOnly: Boolean(idea.is_friends_only),
         moderation_status: idea.moderation_status,
         moderation_reason: idea.moderation_reason,
       });
@@ -568,24 +571,32 @@ function Ideas() {
 
       {error && <p className="error-message">{error}</p>}
 
-      <IdeaForm
-        key={`${ideaToEdit?.id ?? "new-idea"}-${ideaToEdit?.is_public ? "public" : "private"}`}
-        ideaToEdit={ideaToEdit}
-        onSave={handleSave}
-        onCancel={cancelEdit}
-      />
+      <div className="ideas-content">
+        <div className="ideas-main">
+          <IdeaForm
+            key={`${ideaToEdit?.id ?? "new-idea"}-${ideaToEdit?.is_public ? "public" : "private"}`}
+            ideaToEdit={ideaToEdit}
+            onSave={handleSave}
+            onCancel={cancelEdit}
+          />
 
-      <section className="ideas-list">
-        <div className="section-heading">
-          <h2>Your ideas</h2>
+          <section className="ideas-list">
+            <div className="section-heading">
+              <h2>Your ideas</h2>
+            </div>
+
+            {loading ? (
+              <p className="empty-state">Loading ideas...</p>
+            ) : (
+              <IdeasTable ideas={ideas} onSelectIdea={selectIdea} />
+            )}
+          </section>
         </div>
-
-        {loading ? (
-          <p className="empty-state">Loading ideas...</p>
-        ) : (
-          <IdeasTable ideas={ideas} onSelectIdea={selectIdea} />
-        )}
-      </section>
+        <div className="ideas-side-panels">
+          <FriendsSharedIdeas />
+          <FollowingFeed />
+        </div>
+      </div>
 
       {selectedIdea && (
         <IdeaDetailModal

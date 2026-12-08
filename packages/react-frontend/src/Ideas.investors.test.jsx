@@ -23,6 +23,8 @@ vi.mock("./services/investorCache", () => ({
   saveInvestorCache: vi.fn(),
 }));
 vi.mock("./components/IdeaForm", () => ({ default: () => null }));
+vi.mock("./components/FriendsSharedIdeas", () => ({ default: () => null }));
+vi.mock("./components/FollowingFeed", () => ({ default: () => null }));
 vi.mock("./components/IdeasTable", () => ({
   default: ({ ideas, onSelectIdea }) => (
     <button onClick={() => onSelectIdea(ideas[0])}>Open idea</button>
