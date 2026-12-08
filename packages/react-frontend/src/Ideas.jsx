@@ -24,6 +24,7 @@ import {
   deleteIdea,
 } from "./services/ideasAPi";
 import PublishFlag from "./components/PublishFlag";
+import { loadInvestorCache, saveInvestorCache } from "./services/investorCache";
 
 function Ideas() {
   const [ideas, setIdeas] = useState([]);
@@ -332,28 +333,69 @@ function Ideas() {
     runEnhance(idea);
   }
 
-  async function runFindInvestors(idea) {
+  async function runFindInvestors(idea, { refresh = false } = {}) {
     setFindingInvestorsId(idea.id);
     setOpenPanel({ id: idea.id, mode: "investors" });
     setInvestors((current) => ({
       ...current,
       [idea.id]: {
+        ...current[idea.id],
         result: current[idea.id]?.result ?? null,
         error: "",
       },
     }));
 
+    let cacheWarning = "";
     try {
-      const result = await findInvestors(idea);
+      if (!refresh) {
+        try {
+          const cached = await loadInvestorCache(idea);
+          if (cached) {
+            setInvestors((current) => ({
+              ...current,
+              [idea.id]: { ...cached, error: "" },
+            }));
+            return;
+          }
+        } catch {
+          cacheWarning =
+            "Could not load saved investors. Results may not be saved between visits.";
+        }
+      }
 
+      const result = await findInvestors(idea);
+      if (
+        result.investors.length === 0 &&
+        investors[idea.id]?.result?.investors?.length
+      ) {
+        setInvestors((current) => ({
+          ...current,
+          [idea.id]: {
+            ...current[idea.id],
+            error:
+              "The refresh found no investors. Your previous list is still shown.",
+          },
+        }));
+        return;
+      }
+      let savedAt = null;
+      if (result.investors.length > 0) {
+        try {
+          savedAt = await saveInvestorCache(idea, result);
+          cacheWarning = "";
+        } catch {
+          cacheWarning = "Could not save these investors for your next visit.";
+        }
+      }
       setInvestors((current) => ({
         ...current,
-        [idea.id]: { result, error: "" },
+        [idea.id]: { result, savedAt, outdated: false, error: cacheWarning },
       }));
     } catch (investorError) {
       setInvestors((current) => ({
         ...current,
         [idea.id]: {
+          ...current[idea.id],
           result: current[idea.id]?.result ?? null,
           error: investorError.message,
         },
@@ -411,6 +453,14 @@ function Ideas() {
       });
 
       replaceIdea(updatedIdea);
+      setInvestors((current) =>
+        current[idea.id]
+          ? {
+              ...current,
+              [idea.id]: { ...current[idea.id], outdated: true },
+            }
+          : current,
+      );
       dismissCoach(idea.id);
       setPublishFlags([]);
     } catch (applyError) {
@@ -607,9 +657,13 @@ function Ideas() {
           {showingSelectedInvestors && (
             <IdeaInvestors
               result={selectedInvestors?.result}
+              savedAt={selectedInvestors?.savedAt}
+              outdated={selectedInvestors?.outdated}
               loading={findingInvestorsId === selectedIdea.id}
               error={selectedInvestors?.error}
-              onRefresh={() => runFindInvestors(selectedIdea)}
+              onRefresh={() =>
+                runFindInvestors(selectedIdea, { refresh: true })
+              }
             />
           )}
 

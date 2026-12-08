@@ -56,7 +56,14 @@ function InvestorCard({ investor }) {
   );
 }
 
-function IdeaInvestors({ result, loading, error, onRefresh }) {
+function IdeaInvestors({
+  result,
+  loading,
+  error,
+  savedAt,
+  outdated,
+  onRefresh,
+}) {
   if (loading && !result) {
     return (
       <p className="analysis-status">
@@ -93,6 +100,13 @@ function IdeaInvestors({ result, loading, error, onRefresh }) {
       </div>
 
       <p className="investor-summary">{result.summary}</p>
+      {savedAt && (
+        <p className="investor-note">
+          Saved {new Date(savedAt).toLocaleString()}.{" "}
+          {outdated &&
+            "This idea has changed since this search; refresh to update the results."}
+        </p>
+      )}
       <p className="investor-note">{result.note}</p>
 
       {error && <p className="error-message">{error}</p>}
