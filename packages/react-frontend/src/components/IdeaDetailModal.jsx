@@ -56,10 +56,20 @@ function IdeaDetailModal({
           {showVisibility && (
             <span
               className={`visibility-badge ${
-                visibilityTone || (idea.is_public ? "public" : "private")
+                visibilityTone ||
+                (idea.is_public
+                  ? "public"
+                  : idea.is_friends_only
+                    ? "friends"
+                    : "private")
               }`}
             >
-              {visibilityLabel || (idea.is_public ? "Public" : "Private")}
+              {visibilityLabel ||
+                (idea.is_public
+                  ? "Public"
+                  : idea.is_friends_only
+                    ? "Friends only"
+                    : "Private")}
             </span>
           )}
         </header>

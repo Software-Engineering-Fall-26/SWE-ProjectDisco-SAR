@@ -3,7 +3,7 @@ import { assertCanPublish, filterBoardIdeas } from "./contentModeration";
 import { getReportedIdeaIds } from "./reportsApi";
 
 const IDEA_COLUMNS =
-  "id, user_id, title, description, looking_for, is_public, author_username, created_at";
+  "id, user_id, title, description, looking_for, is_public, is_friends_only, author_username, created_at";
 
 const IDEA_COLUMNS_WITH_MODERATION = `${IDEA_COLUMNS}, moderation_status, moderation_reason`;
 
@@ -111,6 +111,18 @@ export async function getPublicIdeas({ userId, userIds } = {}) {
   return filterBoardIdeas(data, reportedIds);
 }
 
+export async function getFriendsSharedIdeas() {
+  requireSupabase();
+  const user = await requireUser();
+  return selectIdeaRows((query) =>
+    query
+      .eq("is_friends_only", true)
+      .eq("is_public", false)
+      .neq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+  );
+}
+
 export async function getIdeaLikeSummaries(ideaIds) {
   requireSupabase();
 
@@ -173,6 +185,7 @@ export async function createIdea(idea) {
       description: idea.description,
       looking_for: idea.lookingFor,
       is_public: idea.isPublic,
+      is_friends_only: Boolean(idea.isFriendsOnly),
     })
     .select(IDEA_COLUMNS)
     .single();
@@ -195,6 +208,7 @@ export async function updateIdea(id, idea) {
       description: idea.description,
       looking_for: idea.lookingFor,
       is_public: idea.isPublic,
+      is_friends_only: Boolean(idea.isFriendsOnly),
     })
     .eq("id", id)
     .select(IDEA_COLUMNS)
@@ -216,7 +230,7 @@ export async function setIdeaVisibility(id, isPublic, idea) {
 
   const { data, error } = await supabase
     .from("ideas")
-    .update({ is_public: isPublic })
+    .update({ is_public: isPublic, is_friends_only: false })
     .eq("id", id)
     .select(IDEA_COLUMNS)
     .single();

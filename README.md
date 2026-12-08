@@ -38,6 +38,9 @@ To enable messaging a friend from the Friends panel, also run
 For following and public-idea notifications, run `supabase/following.sql`
 after `friends.sql`, `notifications.sql`, `public_idea_board.sql`, and
 `idea_moderation.sql`.
+For friends-only idea sharing, run `supabase/friends_only_ideas.sql` after
+`friends.sql`, `public_idea_board.sql`, and `idea_moderation.sql` before using
+the updated frontend.
 
 This project uses Vitest and React Testing Library for unit and system tests,
 and Playwright for browser UI tests. Setup instructions, commands, the testing
