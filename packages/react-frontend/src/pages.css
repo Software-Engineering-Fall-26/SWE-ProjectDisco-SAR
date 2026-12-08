@@ -351,6 +351,81 @@
   max-width: 860px;
 }
 
+.ideas-page {
+  max-width: 1500px;
+}
+.ideas-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+.ideas-main {
+  min-width: 0;
+}
+.following-feed {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow);
+}
+.following-feed h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.following-feed p {
+  font-size: 13px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.following-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.following-idea {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+.following-idea:hover {
+  background: var(--accent-soft);
+}
+.following-idea span {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.follow-control {
+  margin-top: 12px;
+}
+.follow-friend-status {
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.idea-modal-follow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 16px;
+}
+.idea-modal-follow .follow-control {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .ideas-content {
+    grid-template-columns: 1fr;
+  }
+}
+
 .idea-form,
 .profile-form,
 .change-email-form,

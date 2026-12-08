@@ -24,6 +24,7 @@ import {
   deleteIdea,
 } from "./services/ideasAPi";
 import PublishFlag from "./components/PublishFlag";
+import FollowingFeed from "./components/FollowingFeed";
 
 function Ideas() {
   const [ideas, setIdeas] = useState([]);
@@ -518,24 +519,29 @@ function Ideas() {
 
       {error && <p className="error-message">{error}</p>}
 
-      <IdeaForm
-        key={`${ideaToEdit?.id ?? "new-idea"}-${ideaToEdit?.is_public ? "public" : "private"}`}
-        ideaToEdit={ideaToEdit}
-        onSave={handleSave}
-        onCancel={cancelEdit}
-      />
+      <div className="ideas-content">
+        <div className="ideas-main">
+          <IdeaForm
+            key={`${ideaToEdit?.id ?? "new-idea"}-${ideaToEdit?.is_public ? "public" : "private"}`}
+            ideaToEdit={ideaToEdit}
+            onSave={handleSave}
+            onCancel={cancelEdit}
+          />
 
-      <section className="ideas-list">
-        <div className="section-heading">
-          <h2>Your ideas</h2>
+          <section className="ideas-list">
+            <div className="section-heading">
+              <h2>Your ideas</h2>
+            </div>
+
+            {loading ? (
+              <p className="empty-state">Loading ideas...</p>
+            ) : (
+              <IdeasTable ideas={ideas} onSelectIdea={selectIdea} />
+            )}
+          </section>
         </div>
-
-        {loading ? (
-          <p className="empty-state">Loading ideas...</p>
-        ) : (
-          <IdeasTable ideas={ideas} onSelectIdea={selectIdea} />
-        )}
-      </section>
+        <FollowingFeed />
+      </div>
 
       {selectedIdea && (
         <IdeaDetailModal

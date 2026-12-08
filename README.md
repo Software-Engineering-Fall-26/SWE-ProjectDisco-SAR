@@ -35,6 +35,9 @@ if a profile later becomes private.
 To enable messaging a friend from the Friends panel, also run
 `supabase/friend_messaging.sql` after the messaging tables and
 `supabase/conversation_deletion.sql` are installed.
+For following and public-idea notifications, run `supabase/following.sql`
+after `friends.sql`, `notifications.sql`, `public_idea_board.sql`, and
+`idea_moderation.sql`.
 
 This project uses Vitest and React Testing Library for unit and system tests,
 and Playwright for browser UI tests. Setup instructions, commands, the testing
