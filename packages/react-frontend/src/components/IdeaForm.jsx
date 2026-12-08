@@ -17,6 +17,9 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
   const [description, setDescription] = useState(ideaToEdit?.description ?? "");
   const [lookingFor, setLookingFor] = useState(ideaToEdit?.looking_for ?? "");
   const [isPublic, setIsPublic] = useState(Boolean(ideaToEdit?.is_public));
+  const [isFriendsOnly, setIsFriendsOnly] = useState(
+    Boolean(ideaToEdit?.is_friends_only),
+  );
   const [formError, setFormError] = useState("");
   const [aiFlags, setAiFlags] = useState([]);
   const [checking, setChecking] = useState(false);
@@ -33,6 +36,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
       description: description.trim(),
       lookingFor: lookingFor.trim(),
       isPublic,
+      isFriendsOnly,
       moderation_status: ideaToEdit?.moderation_status,
       moderation_reason: ideaToEdit?.moderation_reason,
     };
@@ -196,6 +200,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
       setDescription("");
       setLookingFor("");
       setIsPublic(false);
+      setIsFriendsOnly(false);
       setEnhancement(null);
       setPreviousDraft(null);
       setEnhanceError("");
@@ -205,8 +210,10 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
     setEnhancing(false);
   }
 
-  function chooseVisibility(nextPublic) {
+  function chooseVisibility(visibility) {
+    const nextPublic = visibility === "public";
     setIsPublic(nextPublic);
+    setIsFriendsOnly(visibility === "friends");
     setAiFlags([]);
 
     if (!nextPublic) {
@@ -287,8 +294,8 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
           <input
             type="radio"
             name="visibility"
-            checked={!isPublic}
-            onChange={() => chooseVisibility(false)}
+            checked={!isPublic && !isFriendsOnly}
+            onChange={() => chooseVisibility("private")}
           />
           <span>
             Private
@@ -300,8 +307,23 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
           <input
             type="radio"
             name="visibility"
+            checked={isFriendsOnly}
+            onChange={() => chooseVisibility("friends")}
+          />
+          <span>
+            Friends only
+            <span className="field-hint">
+              Only you and your current friends
+            </span>
+          </span>
+        </label>
+
+        <label className="radio-label">
+          <input
+            type="radio"
+            name="visibility"
             checked={isPublic}
-            onChange={() => chooseVisibility(true)}
+            onChange={() => chooseVisibility("public")}
           />
           <span>
             Public

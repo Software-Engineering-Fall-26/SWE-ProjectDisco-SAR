@@ -363,6 +363,15 @@
 .ideas-main {
   min-width: 0;
 }
+.ideas-side-panels {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.visibility-badge.friends {
+  background: #eaf1ff;
+  color: #2455a3;
+}
 .following-feed {
   min-width: 0;
   padding: 20px;

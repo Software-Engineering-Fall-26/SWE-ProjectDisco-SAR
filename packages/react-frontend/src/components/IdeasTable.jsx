@@ -9,6 +9,8 @@ function visibilityBadge(idea) {
     return { tone: "public", label: "Public" };
   }
 
+  if (idea.is_friends_only) return { tone: "friends", label: "Friends only" };
+
   return { tone: "private", label: "Private" };
 }
 

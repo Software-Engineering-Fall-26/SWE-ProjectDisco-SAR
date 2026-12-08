@@ -25,6 +25,7 @@ import {
 } from "./services/ideasAPi";
 import PublishFlag from "./components/PublishFlag";
 import FollowingFeed from "./components/FollowingFeed";
+import FriendsSharedIdeas from "./components/FriendsSharedIdeas";
 
 function Ideas() {
   const [ideas, setIdeas] = useState([]);
@@ -407,6 +408,7 @@ function Ideas() {
         description: enhancement.enhancedDescription,
         lookingFor: idea.looking_for || "",
         isPublic: Boolean(idea.is_public),
+        isFriendsOnly: Boolean(idea.is_friends_only),
         moderation_status: idea.moderation_status,
         moderation_reason: idea.moderation_reason,
       });
@@ -540,7 +542,10 @@ function Ideas() {
             )}
           </section>
         </div>
-        <FollowingFeed />
+        <div className="ideas-side-panels">
+          <FriendsSharedIdeas />
+          <FollowingFeed />
+        </div>
       </div>
 
       {selectedIdea && (
