@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
 import "./pages.css";
+import Friends from "./components/Friends";
 import {
   fetchConversations,
   fetchMessages,
@@ -475,6 +476,7 @@ function Messages() {
       </div>
 
       <div className="collaboration-requests-toolbar">
+        <Friends />
         <button
           type="button"
           className="collaboration-requests-trigger"

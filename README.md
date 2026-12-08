@@ -28,6 +28,11 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+For friend search and requests, run `supabase/friends.sql` in the Supabase SQL
+editor after `profiles.sql` and `public_profiles.sql`. Only profiles marked public
+are searchable. Existing requests and friendships remain visible to their participants
+if a profile later becomes private.
+
 This project uses Vitest and React Testing Library for unit and system tests,
 and Playwright for browser UI tests. Setup instructions, commands, the testing
 levels, TDD evidence, required local downloads, and known limitations are in
