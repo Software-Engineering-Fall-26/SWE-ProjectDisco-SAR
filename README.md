@@ -28,6 +28,10 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+To persist investor search results, run `supabase/investor_cache.sql` in the
+Supabase SQL editor after `supabase/schema.sql`. Cached results belong to the
+idea's owner and are removed when the idea is deleted.
+
 For friend search and requests, run `supabase/friends.sql` in the Supabase SQL
 editor after `profiles.sql` and `public_profiles.sql`. Only profiles marked public
 are searchable. Existing requests and friendships remain visible to their participants
