@@ -230,6 +230,26 @@ function Messages() {
     }
   }
 
+  async function openFriendConversation(friend) {
+    const { data: conversationId, error: conversationError } =
+      await supabase.rpc("open_friend_conversation", {
+        p_friend_id: friend.user_id,
+      });
+    if (conversationError) throw conversationError;
+    const updated = await fetchConversations(user.id);
+    const conversation = updated.find((item) => item.id === conversationId);
+    if (!conversation) throw new Error("Unable to open this conversation.");
+    // A private friend's profile may not be visible through the profiles policy.
+    conversation.members = conversation.members.map((member) =>
+      member.user_id === friend.user_id && !member.profile
+        ? { ...member, profile: { display_name: friend.display_name } }
+        : member,
+    );
+    setConversations(updated);
+    setSelectedConversation(conversation);
+    setNewMessage("");
+  }
+
   useEffect(() => {
     let cancelled = false;
 
@@ -476,7 +496,6 @@ function Messages() {
       </div>
 
       <div className="collaboration-requests-toolbar">
-        <Friends />
         <button
           type="button"
           className="collaboration-requests-trigger"
@@ -487,184 +506,194 @@ function Messages() {
         </button>
       </div>
 
-      <div className="messages-layout">
-        <aside className="conversation-list">
-          <div className="conversation-list-header">
-            <div className="conversation-title-row">
-              <h2>Conversations</h2>
-              <span className="conversation-count">{conversations.length}</span>
+      <div className="messages-content">
+        <div className="messages-layout">
+          <aside className="conversation-list">
+            <div className="conversation-list-header">
+              <div className="conversation-title-row">
+                <h2>Conversations</h2>
+                <span className="conversation-count">
+                  {conversations.length}
+                </span>
+              </div>
+
+              <input
+                className="conversation-search"
+                type="search"
+                placeholder="Search conversations..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
             </div>
 
-            <input
-              className="conversation-search"
-              type="search"
-              placeholder="Search conversations..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+            <div className="conversation-items">
+              {loading ? (
+                <p className="messages-placeholder">Loading conversations...</p>
+              ) : filteredConversations.length === 0 ? (
+                <div className="messages-empty">
+                  <p>
+                    {search
+                      ? "No matching conversations."
+                      : "No conversations yet."}
+                  </p>
+                </div>
+              ) : (
+                filteredConversations.map((conversation) => {
+                  const name = getName(conversation);
+                  const active = selectedConversation?.id === conversation.id;
 
-          <div className="conversation-items">
-            {loading ? (
-              <p className="messages-placeholder">Loading conversations...</p>
-            ) : filteredConversations.length === 0 ? (
-              <div className="messages-empty">
+                  return (
+                    <button
+                      key={conversation.id}
+                      type="button"
+                      className={`conversation-item ${active ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedConversation(conversation);
+                        setNewMessage("");
+                      }}
+                    >
+                      <ConversationAvatar
+                        name={name}
+                        avatarPath={getOtherUser(conversation)?.avatar_path}
+                      />
+
+                      <div className="conversation-info">
+                        <strong>{name}</strong>
+                        <span>
+                          {conversation.type === "group"
+                            ? "Group conversation"
+                            : "Direct message"}
+                        </span>
+                      </div>
+
+                      {(unreadCounts[conversation.id] || 0) > 0 && (
+                        <span className="unread-count">
+                          {unreadCounts[conversation.id] > 99
+                            ? "99+"
+                            : unreadCounts[conversation.id]}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+
+          <section className="chat-area">
+            {!selectedConversation ? (
+              <div className="chat-welcome">
+                <div className="chat-welcome-icon">✉</div>
+                <h2>Your messages</h2>
                 <p>
-                  {search
-                    ? "No matching conversations."
-                    : "No conversations yet."}
+                  Select a conversation to start chatting with a potential
+                  collaborator.
                 </p>
               </div>
             ) : (
-              filteredConversations.map((conversation) => {
-                const name = getName(conversation);
-                const active = selectedConversation?.id === conversation.id;
+              <>
+                <header className="chat-header">
+                  <ConversationAvatar
+                    name={getName(selectedConversation)}
+                    avatarPath={getOtherUser(selectedConversation)?.avatar_path}
+                  />
 
-                return (
-                  <button
-                    key={conversation.id}
-                    type="button"
-                    className={`conversation-item ${active ? "active" : ""}`}
-                    onClick={() => {
-                      setSelectedConversation(conversation);
-                      setNewMessage("");
-                    }}
-                  >
-                    <ConversationAvatar
-                      name={name}
-                      avatarPath={getOtherUser(conversation)?.avatar_path}
-                    />
-
-                    <div className="conversation-info">
-                      <strong>{name}</strong>
-                      <span>
-                        {conversation.type === "group"
-                          ? "Group conversation"
-                          : "Direct message"}
-                      </span>
-                    </div>
-
-                    {(unreadCounts[conversation.id] || 0) > 0 && (
-                      <span className="unread-count">
-                        {unreadCounts[conversation.id] > 99
-                          ? "99+"
-                          : unreadCounts[conversation.id]}
-                      </span>
-                    )}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
-
-        <section className="chat-area">
-          {!selectedConversation ? (
-            <div className="chat-welcome">
-              <div className="chat-welcome-icon">✉</div>
-              <h2>Your messages</h2>
-              <p>
-                Select a conversation to start chatting with a potential
-                collaborator.
-              </p>
-            </div>
-          ) : (
-            <>
-              <header className="chat-header">
-                <ConversationAvatar
-                  name={getName(selectedConversation)}
-                  avatarPath={getOtherUser(selectedConversation)?.avatar_path}
-                />
-
-                <div>
-                  <h2>{getName(selectedConversation)}</h2>
-                  <span>
-                    {selectedConversation.type === "group"
-                      ? "Group conversation"
-                      : "Direct conversation"}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  className="delete-conversation-button"
-                  onClick={handleDeleteConversation}
-                  disabled={deletingConversation}
-                >
-                  {deletingConversation ? "Removing..." : "Delete conversation"}
-                </button>
-              </header>
-
-              <div className="chat-messages">
-                {loadingMessages ? (
-                  <p className="messages-placeholder">Loading messages...</p>
-                ) : messages.length === 0 ? (
-                  <div className="chat-empty">
-                    <p>No messages yet.</p>
-                    <span>Say hello and start the conversation!</span>
+                  <div>
+                    <h2>{getName(selectedConversation)}</h2>
+                    <span>
+                      {selectedConversation.type === "group"
+                        ? "Group conversation"
+                        : "Direct conversation"}
+                    </span>
                   </div>
-                ) : (
-                  messages.map((message, index) => {
-                    const mine = message.sender_id === user.id;
 
-                    const previous = messages[index - 1];
+                  <button
+                    type="button"
+                    className="delete-conversation-button"
+                    onClick={handleDeleteConversation}
+                    disabled={deletingConversation}
+                  >
+                    {deletingConversation
+                      ? "Removing..."
+                      : "Delete conversation"}
+                  </button>
+                </header>
 
-                    const showDate =
-                      !previous ||
-                      new Date(previous.created_at).toDateString() !==
-                        new Date(message.created_at).toDateString();
+                <div className="chat-messages">
+                  {loadingMessages ? (
+                    <p className="messages-placeholder">Loading messages...</p>
+                  ) : messages.length === 0 ? (
+                    <div className="chat-empty">
+                      <p>No messages yet.</p>
+                      <span>Say hello and start the conversation!</span>
+                    </div>
+                  ) : (
+                    messages.map((message, index) => {
+                      const mine = message.sender_id === user.id;
 
-                    return (
-                      <div key={message.id}>
-                        {showDate && (
-                          <div className="message-date">
-                            {formatDate(message.created_at)}
-                          </div>
-                        )}
+                      const previous = messages[index - 1];
 
-                        <div
-                          className={`message-row ${
-                            mine ? "message-mine" : "message-theirs"
-                          }`}
-                        >
-                          <div className="message-bubble">
-                            <p>{message.content}</p>
-                            <span className="message-time">
-                              {formatTime(message.created_at)}
-                            </span>
+                      const showDate =
+                        !previous ||
+                        new Date(previous.created_at).toDateString() !==
+                          new Date(message.created_at).toDateString();
+
+                      return (
+                        <div key={message.id}>
+                          {showDate && (
+                            <div className="message-date">
+                              {formatDate(message.created_at)}
+                            </div>
+                          )}
+
+                          <div
+                            className={`message-row ${
+                              mine ? "message-mine" : "message-theirs"
+                            }`}
+                          >
+                            <div className="message-bubble">
+                              <p>{message.content}</p>
+                              <span className="message-time">
+                                {formatTime(message.created_at)}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })
+                      );
+                    })
+                  )}
+
+                  <div ref={bottomRef} />
+                </div>
+
+                {error && (
+                  <p className="chat-error" role="alert">
+                    {error}
+                  </p>
                 )}
 
-                <div ref={bottomRef} />
-              </div>
+                <form className="message-composer" onSubmit={handleSendMessage}>
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Write a message..."
+                    aria-label="Write a message"
+                    disabled={sending}
+                  />
 
-              {error && (
-                <p className="chat-error" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <form className="message-composer" onSubmit={handleSendMessage}>
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Write a message..."
-                  aria-label="Write a message"
-                  disabled={sending}
-                />
-
-                <button type="submit" disabled={sending || !newMessage.trim()}>
-                  {sending ? "Sending..." : "Send →"}
-                </button>
-              </form>
-            </>
-          )}
-        </section>
+                  <button
+                    type="submit"
+                    disabled={sending || !newMessage.trim()}
+                  >
+                    {sending ? "Sending..." : "Send →"}
+                  </button>
+                </form>
+              </>
+            )}
+          </section>
+        </div>
+        <Friends onMessage={openFriendConversation} />
       </div>
 
       {requestsOpen && (

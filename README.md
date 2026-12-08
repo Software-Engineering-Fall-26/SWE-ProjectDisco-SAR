@@ -32,6 +32,9 @@ For friend search and requests, run `supabase/friends.sql` in the Supabase SQL
 editor after `profiles.sql` and `public_profiles.sql`. Only profiles marked public
 are searchable. Existing requests and friendships remain visible to their participants
 if a profile later becomes private.
+To enable messaging a friend from the Friends panel, also run
+`supabase/friend_messaging.sql` after the messaging tables and
+`supabase/conversation_deletion.sql` are installed.
 
 This project uses Vitest and React Testing Library for unit and system tests,
 and Playwright for browser UI tests. Setup instructions, commands, the testing

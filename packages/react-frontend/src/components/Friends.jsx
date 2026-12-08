@@ -7,18 +7,18 @@ import {
   sendFriendRequest,
 } from "../services/friendsApi";
 
-export default function Friends() {
+export default function Friends({ onMessage }) {
   const [open, setOpen] = useState(false);
   const [connections, setConnections] = useState([]);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
-    if (!open) return;
     let active = true;
     listFriends()
       .then((data) => {
@@ -33,7 +33,7 @@ export default function Friends() {
     return () => {
       active = false;
     };
-  }, [open]);
+  }, []);
 
   useEffect(() => {
     if (!open || query.trim().length < 2) return;
@@ -82,18 +82,96 @@ export default function Friends() {
 
   return (
     <>
-      <button
-        type="button"
-        className="collaboration-requests-trigger"
-        onClick={() => {
-          setLoading(true);
-          setError("");
-          setOpen(true);
-        }}
-      >
-        <span aria-hidden="true">♙</span>
-        <span>Friends</span>
-      </button>
+      <aside className="friends-panel" aria-label="Friends">
+        <div className="friends-panel-header">
+          <div>
+            <h2>
+              Friends{" "}
+              <span className="conversation-count">{friends.length}</span>
+            </h2>
+            <p>Your connections</p>
+          </div>
+          <button
+            type="button"
+            className="friends-add"
+            onClick={() => {
+              setError("");
+              setOpen(true);
+            }}
+          >
+            + Add friend
+          </button>
+        </div>
+        {error && !open && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+        {incoming.length > 0 && (
+          <button
+            type="button"
+            className="friends-requests-link"
+            onClick={() => setOpen(true)}
+          >
+            Friend requests ({incoming.length})
+          </button>
+        )}
+        {loading ? (
+          <p className="friends-panel-empty">Loading friends...</p>
+        ) : friends.length === 0 ? (
+          <p className="friends-panel-empty">
+            No friends yet. Add someone to get started.
+          </p>
+        ) : (
+          <div className="friends-panel-list">
+            {friends.map((friend) => (
+              <div className="friend-entry" key={friend.id}>
+                <button
+                  type="button"
+                  className="friend-select"
+                  aria-expanded={selectedId === friend.id}
+                  onClick={() =>
+                    setSelectedId(selectedId === friend.id ? null : friend.id)
+                  }
+                >
+                  <span className="friend-avatar" aria-hidden="true">
+                    {(friend.display_name || "A").charAt(0).toUpperCase()}
+                  </span>
+                  <strong>{friend.display_name || "A member"}</strong>
+                  <span aria-hidden="true">
+                    {selectedId === friend.id ? "−" : "+"}
+                  </span>
+                </button>
+                {selectedId === friend.id && (
+                  <div className="friend-entry-actions">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => perform(() => onMessage(friend))}
+                    >
+                      Message
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Remove ${friend.display_name || "this member"} from your friends?`,
+                          )
+                        )
+                          perform(() => removeFriendConnection(friend.id));
+                      }}
+                    >
+                      Unfriend
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </aside>
       {open && (
         <div
           className="collaboration-requests-backdrop friends-backdrop"
@@ -107,7 +185,7 @@ export default function Friends() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="collaboration-requests-header">
-              <h2 id="friends-title">Friends</h2>
+              <h2 id="friends-title">Add friends</h2>
               <button
                 type="button"
                 aria-label="Close friends"
@@ -210,28 +288,6 @@ export default function Friends() {
                   </div>
                 ))
               )}
-            </div>
-            <div className="friends-section">
-              <h3>Your friends</h3>
-              {!loading &&
-                (friends.length === 0 ? (
-                  <p>No friends yet.</p>
-                ) : (
-                  friends.map((item) => (
-                    <div className="friends-row" key={item.id}>
-                      <strong>{item.display_name || "A member"}</strong>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          perform(() => removeFriendConnection(item.id))
-                        }
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))
-                ))}
             </div>
             {connections.some(
               (c) => c.status === "pending" && c.direction === "outgoing",
