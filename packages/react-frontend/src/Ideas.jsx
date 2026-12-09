@@ -28,10 +28,28 @@ import { loadInvestorCache, saveInvestorCache } from "./services/investorCache";
 import FollowingFeed from "./components/FollowingFeed";
 import FriendsSharedIdeas from "./components/FriendsSharedIdeas";
 
+function removeStateEntry(setState, id) {
+  setState((current) => {
+    if (!Object.prototype.hasOwnProperty.call(current, id)) {
+      return current;
+    }
+
+    const next = { ...current };
+    delete next[id];
+    return next;
+  });
+}
+
 function Ideas() {
   const [ideas, setIdeas] = useState([]);
-  const [ideaToEdit, setIdeaToEdit] = useState(null);
-  const [selectedIdea, setSelectedIdea] = useState(null);
+  const [editingIdeaId, setEditingIdeaId] = useState(null);
+  const [selectedIdeaId, setSelectedIdeaId] = useState(null);
+
+  const ideaToEdit =
+    ideas.find((idea) => idea.id === editingIdeaId) ?? null;
+
+  const selectedIdea =
+    ideas.find((idea) => idea.id === selectedIdeaId) ?? null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [analyses, setAnalyses] = useState({});
@@ -72,21 +90,9 @@ function Ideas() {
 
   function replaceIdea(updatedIdea) {
     setIdeas((current) =>
-      current.map((idea) => {
-        if (idea.id === updatedIdea.id) {
-          return updatedIdea;
-        }
-
-        return idea;
-      }),
-    );
-
-    if (ideaToEdit?.id === updatedIdea.id) {
-      setIdeaToEdit(updatedIdea);
-    }
-
-    setSelectedIdea((currentIdea) =>
-      currentIdea?.id === updatedIdea.id ? updatedIdea : currentIdea,
+      current.map((idea) =>
+        idea.id === updatedIdea.id ? updatedIdea : idea
+      )
     );
   }
 
@@ -98,69 +104,47 @@ function Ideas() {
     setOpenPanel({ id, mode: "enhance" });
   }
 
-  function dismissCoach(id) {
-    setAnalyses((current) => {
-      if (!current[id]) {
-        return current;
-      }
+ function dismissCoach(id) {
+    removeStateEntry(setAnalyses, id);
+    removeStateEntry(setEnhancements, id);
 
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
-    setEnhancements((current) => {
-      if (!current[id]) {
-        return current;
-      }
-
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
-    setOpenPanel((current) => (current?.id === id ? null : current));
+    setOpenPanel((current) =>
+      current?.id === id ? null : current
+    );
   }
 
   async function handleSave(idea, meta) {
     setError("");
 
     try {
-      if (ideaToEdit) {
-        const updatedIdea = await updateIdea(ideaToEdit.id, {
+      const isEditing = Boolean(ideaToEdit);
+      let savedIdea;
+
+      if (isEditing) {
+        savedIdea = await updateIdea(ideaToEdit.id, {
           ...idea,
           moderation_status: ideaToEdit.moderation_status,
           moderation_reason: ideaToEdit.moderation_reason,
         });
-        replaceIdea(updatedIdea);
-        setIdeaToEdit(null);
-        setAnalyses((current) => {
-          const next = { ...current };
-          delete next[updatedIdea.id];
-          return next;
-        });
-        setInvestors((current) => {
-          const next = { ...current };
-          delete next[updatedIdea.id];
-          return next;
-        });
 
-        if (idea.isPublic || meta?.accepted) {
-          dismissCoach(updatedIdea.id);
-        } else if (meta?.enhancement) {
-          showEnhancement(updatedIdea.id, meta.enhancement);
-        } else {
-          dismissCoach(updatedIdea.id);
-        }
+        replaceIdea(savedIdea);
+        setEditingIdeaId(null);
+        removeStateEntry(setAnalyses, savedIdea.id);
+        removeStateEntry(setInvestors, savedIdea.id);
       } else {
-        const newIdea = await createIdea(idea);
-        setIdeas((current) => [newIdea, ...current]);
+        savedIdea = await createIdea(idea);
 
-        if (idea.isPublic || meta?.accepted) {
-          dismissCoach(newIdea.id);
-        } else if (meta?.enhancement) {
-          showEnhancement(newIdea.id, meta.enhancement);
-        } else {
-          runEnhance(newIdea);
-        }
+        setIdeas((current) => [savedIdea, ...current]);
+      }
+
+      if (idea.isPublic || meta?.accepted) {
+        dismissCoach(savedIdea.id);
+      } else if (meta?.enhancement) {
+        showEnhancement(savedIdea.id, meta.enhancement);
+      } else if (isEditing) {
+        dismissCoach(savedIdea.id);
+      } else {
+        runEnhance(savedIdea);
       }
 
       return true;
@@ -173,21 +157,24 @@ function Ideas() {
       return false;
     }
   }
-
   function selectIdea(idea) {
     setPublishFlags([]);
-    setSelectedIdea(idea);
+    setSelectedIdeaId(idea.id);
   }
 
   function handleEdit(idea) {
-    setIdeaToEdit(idea);
-    setSelectedIdea(null);
+    setEditingIdeaId(idea.id);
+    setSelectedIdeaId(null);
     setError("");
+  }
+
+  function cancelEdit() {
+    setEditingIdeaId(null);
   }
 
   async function handleDelete(id) {
     const shouldDelete = window.confirm(
-      "Are you sure you want to delete this idea?",
+      "Are you sure you want to delete this idea?"
     );
 
     if (!shouldDelete) {
@@ -199,43 +186,25 @@ function Ideas() {
     try {
       await deleteIdea(id);
 
-      setIdeas((current) => current.filter((idea) => idea.id !== id));
-
-      if (ideaToEdit?.id === id) {
-        setIdeaToEdit(null);
-      }
-
-      setSelectedIdea((currentIdea) =>
-        currentIdea?.id === id ? null : currentIdea,
+      setIdeas((current) =>
+        current.filter((idea) => idea.id !== id)
       );
 
-      setAnalyses((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
-      setEnhancements((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
-      setInvestors((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
+      setEditingIdeaId((current) =>
+        current === id ? null : current
+      );
 
-      if (openPanel?.id === id) {
-        setOpenPanel(null);
-      }
+      setSelectedIdeaId((current) =>
+        current === id ? null : current
+      );
+
+      dismissCoach(id);
+      removeStateEntry(setInvestors, id);
     } catch (deleteError) {
       setError(deleteError.message);
     }
   }
 
-  function cancelEdit() {
-    setIdeaToEdit(null);
-  }
 
   async function runAnalysis(idea) {
     setAnalyzingId(idea.id);
@@ -606,7 +575,7 @@ function Ideas() {
           visibilityLabel={selectedFlagged ? "Flagged" : undefined}
           visibilityTone={selectedFlagged ? "flagged" : undefined}
           onClose={() => {
-            setSelectedIdea(null);
+            setSelectedIdeaId(null);
             setPublishFlags([]);
           }}
         >
