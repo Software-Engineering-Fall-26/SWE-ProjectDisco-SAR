@@ -6,7 +6,7 @@ export async function fetchConversations(userId) {
   // 1. Find conversations this user belongs to.
   const { data: myMemberships, error: membershipError } = await supabase
     .from("conversation_members")
-    .select("conversation_id")
+    .select("conversation_id, history_cleared_at")
     .eq("user_id", userId)
     .is("deleted_at", null);
 
@@ -53,6 +53,9 @@ export async function fetchConversations(userId) {
   // 5. Return conversations with their participants attached.
   return conversations.map((conversation) => ({
     ...conversation,
+    historyClearedAt:
+      myMemberships.find((member) => member.conversation_id === conversation.id)
+        ?.history_cleared_at ?? null,
     members: memberships
       .filter((member) => member.conversation_id === conversation.id)
       .map((member) => ({
@@ -63,12 +66,13 @@ export async function fetchConversations(userId) {
   }));
 }
 
-export async function fetchMessages(conversationId) {
-  const { data, error } = await supabase
+export async function fetchMessages(conversationId, historyClearedAt = null) {
+  let query = supabase
     .from("messages")
     .select("*")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true });
+    .eq("conversation_id", conversationId);
+  if (historyClearedAt) query = query.gt("created_at", historyClearedAt);
+  const { data, error } = await query.order("created_at", { ascending: true });
 
   if (error) throw error;
 

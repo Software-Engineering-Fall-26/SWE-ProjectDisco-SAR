@@ -56,6 +56,10 @@ if a profile later becomes private.
 To enable messaging a friend from the Friends panel, also run
 `supabase/friend_messaging.sql` after the messaging tables and
 `supabase/conversation_deletion.sql` are installed.
+Run the latest `supabase/friend_messaging.sql` and then
+`supabase/conversation_personal_deletion.sql` to enable personal conversation
+deletion. Deleting a chat hides its prior messages for the current user only;
+the other participant keeps their history. A new message can reopen the chat.
 For following and public-idea notifications, run `supabase/following.sql`
 after `friends.sql`, `notifications.sql`, `public_idea_board.sql`, and
 `idea_moderation.sql`.
