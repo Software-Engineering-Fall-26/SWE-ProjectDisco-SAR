@@ -6,9 +6,9 @@
   --muted: #6e6d67;
   --line: #e5e3dc;
   --line-strong: #d5d2c9;
-  --accent: #0066FF;
-  --accent-ink: #063D8F;
-  --accent-soft: #EDFAFF;
+  --accent: #0066ff;
+  --accent-ink: #063d8f;
+  --accent-soft: #edfaff;
   --sidebar: #101010;
   --sidebar-ink: #f6f5f1;
   --sidebar-muted: #a4a39c;
@@ -18,7 +18,8 @@
   --danger-soft: #fef3f2;
   --btn: #141413;
   --btn-ink: #ffffff;
-  --shadow: 0 1px 2px rgba(20, 20, 19, 0.04), 0 12px 32px rgba(20, 20, 19, 0.05);
+  --shadow:
+    0 1px 2px rgba(20, 20, 19, 0.04), 0 12px 32px rgba(20, 20, 19, 0.05);
   --radius: 14px;
   --font: "Inter", "Segoe UI", sans-serif;
   color-scheme: light;
@@ -32,8 +33,8 @@
   --muted: #a7a69f;
   --line: #2c2b28;
   --line-strong: #3d3c38;
-  --accent: #0066FF;
-  --accent-ink: #5E9BFF;
+  --accent: #0066ff;
+  --accent-ink: #5e9bff;
   --accent-soft: rgba(0, 102, 255, 0.14);
   --sidebar: #080808;
   --danger: #ff8d84;

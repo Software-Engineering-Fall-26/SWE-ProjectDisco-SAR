@@ -17,6 +17,9 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
   const [description, setDescription] = useState(ideaToEdit?.description ?? "");
   const [lookingFor, setLookingFor] = useState(ideaToEdit?.looking_for ?? "");
   const [isPublic, setIsPublic] = useState(Boolean(ideaToEdit?.is_public));
+  const [isFriendsOnly, setIsFriendsOnly] = useState(
+    Boolean(ideaToEdit?.is_friends_only),
+  );
   const [formError, setFormError] = useState("");
   const [aiFlags, setAiFlags] = useState([]);
   const [checking, setChecking] = useState(false);
@@ -33,6 +36,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
       description: description.trim(),
       lookingFor: lookingFor.trim(),
       isPublic,
+      isFriendsOnly,
       moderation_status: ideaToEdit?.moderation_status,
       moderation_reason: ideaToEdit?.moderation_reason,
     };
@@ -196,6 +200,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
       setDescription("");
       setLookingFor("");
       setIsPublic(false);
+      setIsFriendsOnly(false);
       setEnhancement(null);
       setPreviousDraft(null);
       setEnhanceError("");
@@ -205,8 +210,10 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
     setEnhancing(false);
   }
 
-  function chooseVisibility(nextPublic) {
+  function chooseVisibility(visibility) {
+    const nextPublic = visibility === "public";
     setIsPublic(nextPublic);
+    setIsFriendsOnly(visibility === "friends");
     setAiFlags([]);
 
     if (!nextPublic) {
@@ -220,8 +227,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
     setPreviousDraft(null);
   }
 
-  const showEnhance =
-    !isPublic && (enhancing || enhanceError || enhancement);
+  const showEnhance = !isPublic && (enhancing || enhanceError || enhancement);
   const publishReview = reviewForPublish(currentIdea());
   const visibleFlags = publishReview.allowed ? aiFlags : publishReview.flags;
   const publishBlocked = visibleFlags.length > 0;
@@ -237,9 +243,10 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
         </p>
       </div>
 
-      <label>
+      <label htmlFor="idea-title">
         Title
         <input
+          id="idea-title"
           type="text"
           value={title}
           placeholder="Neighborhood tool library"
@@ -264,9 +271,10 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
         />
       </div>
 
-      <label className="full-width">
+      <label className="full-width" htmlFor="idea-description">
         Description
         <textarea
+          id="idea-description"
           value={description}
           placeholder="Who it's for, the problem, and what the product does."
           onChange={(event) => updateDescription(event.target.value)}
@@ -286,8 +294,8 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
           <input
             type="radio"
             name="visibility"
-            checked={!isPublic}
-            onChange={() => chooseVisibility(false)}
+            checked={!isPublic && !isFriendsOnly}
+            onChange={() => chooseVisibility("private")}
           />
           <span>
             Private
@@ -299,8 +307,23 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
           <input
             type="radio"
             name="visibility"
+            checked={isFriendsOnly}
+            onChange={() => chooseVisibility("friends")}
+          />
+          <span>
+            Friends only
+            <span className="field-hint">
+              Only you and your current friends
+            </span>
+          </span>
+        </label>
+
+        <label className="radio-label">
+          <input
+            type="radio"
+            name="visibility"
             checked={isPublic}
-            onChange={() => chooseVisibility(true)}
+            onChange={() => chooseVisibility("public")}
           />
           <span>
             Public

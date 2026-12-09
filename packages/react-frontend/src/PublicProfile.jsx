@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import FollowButton from "./components/FollowButton";
 
 import {
   fetchPublicLinkedInAccount,
@@ -91,7 +92,8 @@ function PublicProfile() {
 
   const { profile, avatarUrl, ideas } = member;
   const username = ideas[0]?.author_username?.trim();
-  const displayName = profile.display_name?.trim() || username || "Disco member";
+  const displayName =
+    profile.display_name?.trim() || username || "Disco member";
 
   return (
     <div className="public-profile-page">
@@ -112,6 +114,7 @@ function PublicProfile() {
           <p className="page-kicker">Disco member</p>
           <h1>{displayName}</h1>
           {username && <p className="public-profile-username">@{username}</p>}
+          <FollowButton key={userId} userId={userId} />
         </div>
       </section>
 
@@ -140,9 +143,24 @@ function PublicProfile() {
           <h2>Contact</h2>
           <p>
             <strong>LinkedIn</strong> connected
-            {linkedInAccount.display_name
-              ? ` as ${linkedInAccount.display_name}.`
-              : "."}
+            {linkedInAccount.display_name && (
+              <>
+                {" as "}
+                {linkedInAccount.profile_url ? (
+                  <a
+                    href={linkedInAccount.profile_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="linkedin-profile-link"
+                  >
+                    {linkedInAccount.display_name}
+                  </a>
+                ) : (
+                  linkedInAccount.display_name
+                )}
+              </>
+            )}
+            .
           </p>
         </section>
       )}

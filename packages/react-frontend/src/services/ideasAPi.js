@@ -3,16 +3,31 @@ import { assertCanPublish, filterBoardIdeas } from "./contentModeration";
 import { getReportedIdeaIds } from "./reportsApi";
 
 const IDEA_COLUMNS =
-  "id, user_id, title, description, looking_for, is_public, author_username, created_at";
+  "id, user_id, title, description, looking_for, is_public, is_friends_only, author_username, created_at";
 
-const IDEA_COLUMNS_WITH_MODERATION =
-  `${IDEA_COLUMNS}, moderation_status, moderation_reason`;
+const IDEA_COLUMNS_WITH_MODERATION = `${IDEA_COLUMNS}, moderation_status, moderation_reason`;
 
 function requireSupabase() {
   if (!supabase) {
     throw new Error(
       "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to the repo-root .env file.",
     );
+  }
+}
+
+function mapIdeaToRow(idea) {
+  return {
+    title: idea.title,
+    description: idea.description,
+    looking_for: idea.lookingFor,
+    is_public: idea.isPublic,
+    is_friends_only: Boolean(idea.isFriendsOnly),
+  };
+}
+
+function validateIdeaForPublish(idea) {
+  if (idea.isPublic) {
+    assertCanPublish(idea);
   }
 }
 
@@ -88,7 +103,7 @@ export async function getIdeas() {
   );
 }
 
-export async function getPublicIdeas({ userId } = {}) {
+export async function getPublicIdeas({ userId, userIds } = {}) {
   requireSupabase();
 
   await requireUser();
@@ -101,12 +116,27 @@ export async function getPublicIdeas({ userId } = {}) {
     if (userId) {
       next = next.eq("user_id", userId);
     }
+    if (userIds) {
+      next = next.in("user_id", userIds);
+    }
 
     return next;
   });
 
   const reportedIds = await getReportedIdeaIds();
   return filterBoardIdeas(data, reportedIds);
+}
+
+export async function getFriendsSharedIdeas() {
+  requireSupabase();
+  const user = await requireUser();
+  return selectIdeaRows((query) =>
+    query
+      .eq("is_friends_only", true)
+      .eq("is_public", false)
+      .neq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+  );
 }
 
 export async function getIdeaLikeSummaries(ideaIds) {
@@ -159,19 +189,11 @@ export async function setIdeaLike(ideaId, shouldLike) {
 
 export async function createIdea(idea) {
   requireSupabase();
-
-  if (idea.isPublic) {
-    assertCanPublish(idea);
-  }
+  validateIdeaForPublish(idea);
 
   const { data, error } = await supabase
     .from("ideas")
-    .insert({
-      title: idea.title,
-      description: idea.description,
-      looking_for: idea.lookingFor,
-      is_public: idea.isPublic,
-    })
+    .insert(mapIdeaToRow(idea))
     .select(IDEA_COLUMNS)
     .single();
 
@@ -181,19 +203,11 @@ export async function createIdea(idea) {
 
 export async function updateIdea(id, idea) {
   requireSupabase();
-
-  if (idea.isPublic) {
-    assertCanPublish(idea);
-  }
+  validateIdeaForPublish(idea);
 
   const { data, error } = await supabase
     .from("ideas")
-    .update({
-      title: idea.title,
-      description: idea.description,
-      looking_for: idea.lookingFor,
-      is_public: idea.isPublic,
-    })
+    .update(mapIdeaToRow(idea))
     .eq("id", id)
     .select(IDEA_COLUMNS)
     .single();
@@ -205,16 +219,17 @@ export async function updateIdea(id, idea) {
 export async function setIdeaVisibility(id, isPublic, idea) {
   requireSupabase();
 
-  if (isPublic) {
-    assertCanPublish({
-      ...idea,
-      isPublic: true,
-    });
-  }
+  validateIdeaForPublish({
+    ...idea,
+    isPublic,
+  });
 
   const { data, error } = await supabase
     .from("ideas")
-    .update({ is_public: isPublic })
+    .update({
+      is_public: isPublic,
+      is_friends_only: false,
+    })
     .eq("id", id)
     .select(IDEA_COLUMNS)
     .single();
