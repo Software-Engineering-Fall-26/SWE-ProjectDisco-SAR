@@ -28,6 +28,9 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+To enable deleting notifications, run `supabase/notification_deletion.sql` in
+the Supabase SQL editor after `supabase/notifications.sql`.
+
 To persist investor search results, run `supabase/investor_cache.sql` in the
 Supabase SQL editor after `supabase/schema.sql`. Cached results belong to the
 idea's owner and are removed when the idea is deleted.

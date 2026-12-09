@@ -148,6 +148,12 @@
   gap: 10px;
 }
 
+.notification-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .notification-settings {
   display: grid;
   gap: 12px;

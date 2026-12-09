@@ -31,8 +31,10 @@ function AppLayout() {
     }
 
     let active = true;
+    let refreshVersion = 0;
 
     async function refreshNotificationStatus() {
+      const version = ++refreshVersion;
       const { count, error } = await supabase
         .from("notifications")
         .select("id", { count: "exact", head: true })
@@ -44,7 +46,8 @@ function AppLayout() {
         return;
       }
 
-      if (active) setHasUnreadNotifications((count ?? 0) > 0);
+      if (active && version === refreshVersion)
+        setHasUnreadNotifications((count ?? 0) > 0);
     }
 
     const channel = supabase
@@ -77,10 +80,18 @@ function AppLayout() {
       )
       .subscribe();
 
+    window.addEventListener(
+      "disco:notifications-changed",
+      refreshNotificationStatus,
+    );
     refreshNotificationStatus();
 
     return () => {
       active = false;
+      window.removeEventListener(
+        "disco:notifications-changed",
+        refreshNotificationStatus,
+      );
       supabase.removeChannel(channel);
     };
   }, [user?.id]);
