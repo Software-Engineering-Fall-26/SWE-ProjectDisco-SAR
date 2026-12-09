@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
+  deleteNotification,
   fetchNotifications,
   fetchNotificationPreferences,
   markAllNotificationsRead,
@@ -37,34 +38,52 @@ function Notifications() {
   const [preferences, setPreferences] = useState(
     DEFAULT_NOTIFICATION_PREFERENCES,
   );
-  const [savingPreferences, setSavingPreferences] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+  const [preferencesLoading, setPreferencesLoading] = useState(true);
+  const notificationRequestVersion = useRef(0);
+  const preferencesRef = useRef(DEFAULT_NOTIFICATION_PREFERENCES);
+  const savedPreferencesRef = useRef(DEFAULT_NOTIFICATION_PREFERENCES);
+  const preferenceQueue = useRef(Promise.resolve());
+  const preferenceVersions = useRef({});
 
   useEffect(() => {
     if (!user?.id) return undefined;
 
     let active = true;
 
-    async function loadNotifications() {
-      setLoading(true);
-      setError("");
-
+    async function loadNotifications(initial = false) {
+      const version = ++notificationRequestVersion.current;
       try {
-        const [items, savedPreferences] = await Promise.all([
-          fetchNotifications(user.id),
-          fetchNotificationPreferences(user.id),
-        ]);
-        if (active) {
+        const items = await fetchNotifications(user.id);
+        if (active && version === notificationRequestVersion.current)
           setNotifications(items);
-          setPreferences(savedPreferences);
-        }
       } catch (loadError) {
-        if (active) setError(loadError.message);
+        if (active && version === notificationRequestVersion.current)
+          setError(loadError.message);
       } finally {
-        if (active) setLoading(false);
+        if (
+          active &&
+          (initial || version === notificationRequestVersion.current)
+        )
+          setLoading(false);
       }
     }
 
-    loadNotifications();
+    loadNotifications(true);
+    fetchNotificationPreferences(user.id)
+      .then((saved) => {
+        if (active && Object.keys(preferenceVersions.current).length === 0) {
+          preferencesRef.current = saved;
+          savedPreferencesRef.current = saved;
+          setPreferences(saved);
+        }
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message);
+      })
+      .finally(() => {
+        if (active) setPreferencesLoading(false);
+      });
 
     const channel = supabase
       .channel(`notification-center-${user.id}`)
@@ -76,7 +95,7 @@ function Notifications() {
           table: "notifications",
           filter: `user_id=eq.${user.id}`,
         },
-        loadNotifications,
+        () => loadNotifications(),
       )
       .subscribe();
 
@@ -89,6 +108,7 @@ function Notifications() {
   async function handleMarkRead(notificationId) {
     try {
       await markNotificationRead(notificationId);
+      notificationRequestVersion.current += 1;
       setNotifications((current) =>
         current.map((item) =>
           item.id === notificationId
@@ -96,6 +116,7 @@ function Notifications() {
             : item,
         ),
       );
+      window.dispatchEvent(new Event("disco:notifications-changed"));
     } catch (markError) {
       setError(markError.message);
     }
@@ -109,10 +130,12 @@ function Notifications() {
 
     try {
       await markAllNotificationsRead(user.id);
+      notificationRequestVersion.current += 1;
       const now = new Date().toISOString();
       setNotifications((current) =>
         current.map((item) => ({ ...item, read_at: item.read_at || now })),
       );
+      window.dispatchEvent(new Event("disco:notifications-changed"));
     } catch (markError) {
       setError(markError.message);
     } finally {
@@ -120,21 +143,49 @@ function Notifications() {
     }
   }
 
-  async function handlePreferenceChange(event) {
+  function handlePreferenceChange(event) {
     const { name, checked } = event.target;
-    const nextPreferences = { ...preferences, [name]: checked };
+    const nextPreferences = { ...preferencesRef.current, [name]: checked };
+    const version = (preferenceVersions.current[name] || 0) + 1;
+    preferenceVersions.current[name] = version;
+    preferencesRef.current = nextPreferences;
 
     setPreferences(nextPreferences);
-    setSavingPreferences(true);
     setError("");
+    preferenceQueue.current = preferenceQueue.current.then(async () => {
+      const snapshot = { ...preferencesRef.current };
+      try {
+        await saveNotificationPreferences(user.id, snapshot);
+        savedPreferencesRef.current = snapshot;
+      } catch (saveError) {
+        if (preferenceVersions.current[name] === version) {
+          const restored = {
+            ...preferencesRef.current,
+            [name]: savedPreferencesRef.current[name],
+          };
+          preferencesRef.current = restored;
+          setPreferences(restored);
+        }
+        setError(saveError.message);
+      }
+    });
+  }
 
+  async function handleDelete(notificationId) {
+    if (deletingId) return;
+    setDeletingId(notificationId);
+    setError("");
     try {
-      await saveNotificationPreferences(user.id, nextPreferences);
-    } catch (saveError) {
-      setPreferences(preferences);
-      setError(saveError.message);
+      await deleteNotification(notificationId);
+      notificationRequestVersion.current += 1;
+      setNotifications((current) =>
+        current.filter((item) => item.id !== notificationId),
+      );
+      window.dispatchEvent(new Event("disco:notifications-changed"));
+    } catch (deleteError) {
+      setError(deleteError.message);
     } finally {
-      setSavingPreferences(false);
+      setDeletingId(null);
     }
   }
 
@@ -177,7 +228,7 @@ function Notifications() {
             name="idea_like"
             checked={preferences.idea_like}
             onChange={handlePreferenceChange}
-            disabled={savingPreferences}
+            disabled={preferencesLoading}
           />
           Likes on my ideas
         </label>
@@ -187,7 +238,7 @@ function Notifications() {
             name="idea_comment"
             checked={preferences.idea_comment}
             onChange={handlePreferenceChange}
-            disabled={savingPreferences}
+            disabled={preferencesLoading}
           />
           Comments on my ideas
         </label>
@@ -197,7 +248,7 @@ function Notifications() {
             name="collaboration_request"
             checked={preferences.collaboration_request}
             onChange={handlePreferenceChange}
-            disabled={savingPreferences}
+            disabled={preferencesLoading}
           />
           Collaboration requests
         </label>
@@ -227,15 +278,26 @@ function Notifications() {
                   {formatDate(notification.created_at)}
                 </time>
               </div>
-              {!notification.read_at && (
+              <div className="notification-actions">
+                {!notification.read_at && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => handleMarkRead(notification.id)}
+                  >
+                    Mark as read
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => handleMarkRead(notification.id)}
+                  disabled={deletingId !== null}
+                  onClick={() => handleDelete(notification.id)}
+                  aria-label={`Delete notification: ${notification.message}`}
                 >
-                  Mark as read
+                  {deletingId === notification.id ? "Deleting..." : "Delete"}
                 </button>
-              )}
+              </div>
             </article>
           ))}
         </div>

@@ -44,6 +44,17 @@ export async function markAllNotificationsRead(userId) {
   throwIfError(error);
 }
 
+export async function deleteNotification(notificationId) {
+  const { data, error } = await supabase
+    .from("notifications")
+    .delete()
+    .eq("id", notificationId)
+    .select("id")
+    .maybeSingle();
+  throwIfError(error);
+  if (!data) throw new Error("Could not delete this notification.");
+}
+
 export async function fetchNotificationPreferences(userId) {
   const { data, error } = await supabase
     .from("notification_preferences")
