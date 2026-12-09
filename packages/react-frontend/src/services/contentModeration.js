@@ -301,12 +301,8 @@ export function assertCanPublish(idea) {
   throw error;
 }
 
-export function filterBoardIdeas(ideas, reportedIds = new Set()) {
+export function filterBoardIdeas(ideas) {
   return (ideas || []).filter((idea) => {
-    if (reportedIds.has(idea.id)) {
-      return false;
-    }
-
     return reviewPublicIdea(idea).allowed;
   });
 }

@@ -38,7 +38,7 @@ describe("content moderation", () => {
     expect(review.flags[0].category).toBe("Reported");
   });
 
-  it("filters reported and blocked ideas from board results", () => {
+  it("keeps reported ideas visible but filters blocked ideas from board results", () => {
     const visibleIdeas = filterBoardIdeas(
       [
         { id: "safe", title: "Study planner" },
@@ -48,6 +48,9 @@ describe("content moderation", () => {
       new Set(["reported"]),
     );
 
-    expect(visibleIdeas).toEqual([{ id: "safe", title: "Study planner" }]);
+    expect(visibleIdeas).toEqual([
+      { id: "safe", title: "Study planner" },
+      { id: "reported", title: "Design club" },
+    ]);
   });
 });

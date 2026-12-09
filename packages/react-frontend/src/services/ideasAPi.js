@@ -1,6 +1,5 @@
 import { supabase } from "../supabaseClient";
 import { assertCanPublish, filterBoardIdeas } from "./contentModeration";
-import { getReportedIdeaIds } from "./reportsApi";
 
 const IDEA_COLUMNS =
   "id, user_id, title, description, looking_for, is_public, is_friends_only, author_username, created_at";
@@ -123,8 +122,7 @@ export async function getPublicIdeas({ userId, userIds } = {}) {
     return next;
   });
 
-  const reportedIds = await getReportedIdeaIds();
-  return filterBoardIdeas(data, reportedIds);
+  return filterBoardIdeas(data);
 }
 
 export async function getFriendsSharedIdeas() {

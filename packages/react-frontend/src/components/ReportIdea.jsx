@@ -34,7 +34,10 @@ function ReportIdea({ ideaId, onCancel, onReported }) {
     <form className="report-idea" onSubmit={handleSubmit}>
       <div>
         <h3>Report this idea</h3>
-        <p>A report takes it off the Idea Board and records why.</p>
+        <p>
+          We’ll send your report to the team for review. The idea will remain
+          visible while it is reviewed.
+        </p>
       </div>
 
       <label>

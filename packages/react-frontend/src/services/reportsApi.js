@@ -18,22 +18,6 @@ function isMissingReportsTable(error) {
   return /idea_reports|schema cache/i.test(message);
 }
 
-export async function getReportedIdeaIds() {
-  requireSupabase();
-
-  const { data, error } = await supabase.from("idea_reports").select("idea_id");
-
-  if (error) {
-    if (isMissingReportsTable(error)) {
-      return new Set();
-    }
-
-    throw new Error(error.message);
-  }
-
-  return new Set((data || []).map((row) => row.idea_id));
-}
-
 export async function reportPublicIdea({ ideaId, reason, details }) {
   requireSupabase();
 
@@ -59,7 +43,7 @@ export async function reportPublicIdea({ ideaId, reason, details }) {
   }
 
   if (error.code === "23505" || /duplicate key/i.test(error.message || "")) {
-    return;
+    throw new Error("You have already reported this idea.");
   }
 
   if (isMissingReportsTable(error)) {

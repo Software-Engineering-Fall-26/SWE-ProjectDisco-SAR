@@ -73,7 +73,7 @@ function IdeaBoard() {
   const [filterId, setFilterId] = useState("all");
   const [selectedIdea, setSelectedIdea] = useState(null);
   const [reporting, setReporting] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [submittedReports, setSubmittedReports] = useState(() => new Set());
   const [sendingRequest, setSendingRequest] = useState(false);
   const [collaborationError, setCollaborationError] = useState("");
   const [requestStatus, setRequestStatus] = useState(null);
@@ -100,10 +100,8 @@ function IdeaBoard() {
   }
 
   function handleReported(ideaId) {
-    setIdeas((current) => current.filter((idea) => idea.id !== ideaId));
-    setSelectedIdea(null);
+    setSubmittedReports((current) => new Set(current).add(ideaId));
     setReporting(false);
-    setNotice("Reported. That idea is off the Idea Board.");
   }
 
   useEffect(() => {
@@ -299,13 +297,11 @@ function IdeaBoard() {
         <p className="page-intro">
           Public ideas from people on Disco. See what they are building and who
           they are looking for, from investors and co-founders to early users.
-          Report an idea that doesn't belong. It comes off the board, with the
-          reason you choose.
+          Report an idea that doesn't belong so the team can review it.
         </p>
       </header>
 
       {error && <p className="error-message">{error}</p>}
-      {notice && <p className="info-message">{notice}</p>}
 
       <div className="board-toolbar">
         <label className="board-search-label">
@@ -417,16 +413,24 @@ function IdeaBoard() {
               />
             </div>
           )}
-          {selectedIdea.user_id !== user?.id && !reporting && (
-            <div className="idea-modal-actions">
-              <button
-                type="button"
-                className="danger"
-                onClick={() => setReporting(true)}
-              >
-                Report
-              </button>
-            </div>
+          {selectedIdea.user_id !== user?.id &&
+            !reporting &&
+            !submittedReports.has(selectedIdea.id) && (
+              <div className="idea-modal-actions">
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => setReporting(true)}
+                >
+                  Report
+                </button>
+              </div>
+            )}
+
+          {submittedReports.has(selectedIdea.id) && (
+            <p className="info-message" role="status">
+              Report submitted. This idea is under review.
+            </p>
           )}
 
           {reporting && selectedIdea.user_id !== user?.id && (
