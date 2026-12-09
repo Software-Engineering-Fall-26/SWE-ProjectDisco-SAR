@@ -112,20 +112,20 @@ export function subscribeToMessages(conversationId, onMessageReceived) {
 }
 
 function laterTimestamp(first, second) {
-    if (!first) return second || null;
-    if (!second) return first;
+  if (!first) return second || null;
+  if (!second) return first;
 
-    const firstTime = Date.parse(first);
-    const secondTime = Date.parse(second);
+  const firstTime = Date.parse(first);
+  const secondTime = Date.parse(second);
 
-    if (Number.isNaN(firstTime)) return second;
-    if (Number.isNaN(secondTime)) return first;
+  if (Number.isNaN(firstTime)) return second;
+  if (Number.isNaN(secondTime)) return first;
 
-    return firstTime >= secondTime ? first : second;
+  return firstTime >= secondTime ? first : second;
 }
 
 export async function fetchUnreadCounts(userId, readAtOverrides = {}) {
-    if (!userId) return {};
+  if (!userId) return {};
 
   const { data: memberships, error: memberError } = await supabase
     .from("conversation_members")
@@ -137,22 +137,22 @@ export async function fetchUnreadCounts(userId, readAtOverrides = {}) {
 
   const counts = {};
 
-    await Promise.all(
-        (memberships ?? []).map(async (membership) => {
-            let query = supabase
-                .from("messages")
-                .select("id", {
-                    count: "exact",
-                    head: true,
-                })
-                .eq("conversation_id", membership.conversation_id)
-                .neq("sender_id", userId);
+  await Promise.all(
+    (memberships ?? []).map(async (membership) => {
+      let query = supabase
+        .from("messages")
+        .select("id", {
+          count: "exact",
+          head: true,
+        })
+        .eq("conversation_id", membership.conversation_id)
+        .neq("sender_id", userId);
 
-            const since =
-                laterTimestamp(
-                    membership.last_read_at,
-                    readAtOverrides[membership.conversation_id],
-                ) || membership.joined_at;
+      const since =
+        laterTimestamp(
+          membership.last_read_at,
+          readAtOverrides[membership.conversation_id],
+        ) || membership.joined_at;
 
       if (since) {
         query = query.gt("created_at", since);

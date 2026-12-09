@@ -30,7 +30,7 @@ export async function listFriends() {
         ...friend,
         avatar_url: avatarUrl,
       };
-    })
+    }),
   );
 }
 
