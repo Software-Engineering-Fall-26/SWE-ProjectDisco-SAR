@@ -243,7 +243,7 @@ function Messages() {
 
     const name = getName(selectedConversation);
     const confirmed = window.confirm(
-      `Remove this conversation with ${name} from your inbox? This does not delete it for the other participant.`,
+      `Delete this conversation with ${name} for you? Your previous messages will stay hidden if the chat reopens. The other participant keeps their copy.`,
     );
 
     if (!confirmed) return;
@@ -353,6 +353,7 @@ function Messages() {
     if (!selectedConversation?.id) return;
 
     const conversationId = selectedConversation.id;
+    const historyClearedAt = selectedConversation.historyClearedAt;
     const requestId = ++requestRef.current;
     let active = true;
     let pendingMessages = [];
@@ -365,6 +366,11 @@ function Messages() {
     // during the fetch aren't lost.
     const unsubscribe = subscribeToMessages(conversationId, (message) => {
       if (!active) return;
+      if (
+        historyClearedAt &&
+        new Date(message.created_at) <= new Date(historyClearedAt)
+      )
+        return;
 
       if (pendingMessages !== null) {
         pendingMessages.push(message);
@@ -385,7 +391,7 @@ function Messages() {
 
     async function loadMessages() {
       try {
-        const data = await fetchMessages(conversationId);
+        const data = await fetchMessages(conversationId, historyClearedAt);
 
         if (!active || requestId !== requestRef.current) return;
 
@@ -412,7 +418,12 @@ function Messages() {
       active = false;
       unsubscribe();
     };
-  }, [selectedConversation?.id, user?.id, markMessagesAsRead]);
+  }, [
+    selectedConversation?.id,
+    selectedConversation?.historyClearedAt,
+    user?.id,
+    markMessagesAsRead,
+  ]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({

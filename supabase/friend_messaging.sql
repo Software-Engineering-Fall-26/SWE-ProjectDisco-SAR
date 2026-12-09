@@ -60,7 +60,9 @@ begin
       from public.conversation_members m
       where m.conversation_id = c.id
     ) = 2
-  order by c.created_at
+  -- Prefer an existing visible thread over hidden ones, then the newest.
+  -- If all threads are hidden for this user, reopening restores the newest.
+  order by (mine.deleted_at is null) desc, c.created_at desc, c.id desc
   limit 1;
 
   if result_id is null then
@@ -76,7 +78,8 @@ begin
     update public.conversation_members
     set deleted_at = null
     where conversation_id = result_id
-      and user_id = current_user_id;
+      and user_id = current_user_id
+      and deleted_at is not null;
   end if;
 
   return result_id;
