@@ -279,14 +279,11 @@ export async function reviewPublicIdeaForPublish(idea) {
   } catch (error) {
     return {
       allowed: false,
-      flags: [
-        {
-          category: "Review",
-          reason:
-            error?.message ||
-            "The second check couldn't finish. Try publishing again.",
-        },
-      ],
+      unavailable: true,
+      message:
+        error?.message ||
+        "The public idea review couldn't finish. Please try again.",
+      flags: [],
     };
   }
 }

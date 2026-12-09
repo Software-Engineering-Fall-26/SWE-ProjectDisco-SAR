@@ -28,6 +28,12 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+AI features require `GROQ_API_KEY` in the server environment. For local Vite
+development, place it in the repository-root `.env` and restart the dev server.
+For a hosted deployment, configure it in the hosting project's server-side
+environment for the appropriate deployment environment and redeploy. Do not
+put the key in client-side `VITE_` or `NEXT_PUBLIC_` variables.
+
 To enable deleting notifications, run `supabase/notification_deletion.sql` in
 the Supabase SQL editor after `supabase/notifications.sql`.
 
