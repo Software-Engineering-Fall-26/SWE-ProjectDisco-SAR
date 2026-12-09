@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
 import "./pages.css";
@@ -160,22 +160,25 @@ function Messages() {
   const bottomRef = useRef(null);
   const requestRef = useRef(0);
 
-  const markMessagesAsRead = useCallback(async (conversationId) => {
-    if (!user?.id) return;
+  const markMessagesAsRead = useCallback(
+    async (conversationId) => {
+      if (!user?.id) return;
 
-    try {
-      await markConversationRead(conversationId);
+      try {
+        await markConversationRead(conversationId);
 
-      setUnreadCounts((current) => ({
-        ...current,
-        [conversationId]: 0,
-      }));
+        setUnreadCounts((current) => ({
+          ...current,
+          [conversationId]: 0,
+        }));
 
-      window.dispatchEvent(new Event("disco:messages-read"));
-    } catch (err) {
-      console.error("Failed to mark messages as read:", err);
-    }
-  }, [user?.id]);
+        window.dispatchEvent(new Event("disco:messages-read"));
+      } catch (err) {
+        console.error("Failed to mark messages as read:", err);
+      }
+    },
+    [user?.id],
+  );
 
   function getOtherUser(conversation) {
     return (
@@ -183,7 +186,6 @@ function Messages() {
         ?.profile ?? null
     );
   }
-
 
   function getName(conversation) {
     return (
@@ -298,7 +300,6 @@ function Messages() {
     };
   }, [user?.id, conversationRefresh]);
 
-  
   useEffect(() => {
     if (!user?.id) return;
 
@@ -404,28 +405,20 @@ function Messages() {
     setReportingMessage(messageId);
 
     try {
-      const { error } = await supabase.rpc(
-        "report_message",
-        {
-          p_message_id: messageId,
-        }
-      );
+      const { error } = await supabase.rpc("report_message", {
+        p_message_id: messageId,
+      });
 
       if (error) throw error;
 
-      setReportedMessages((current) => [
-        ...current,
-        messageId,
-      ]);
+      setReportedMessages((current) => [...current, messageId]);
 
       setOpenMessageMenu(null);
 
       window.alert("Message reported successfully.");
     } catch (err) {
       console.error("Message report error:", err);
-      window.alert(
-        "Unable to report message. Please try again."
-      );
+      window.alert("Unable to report message. Please try again.");
     } finally {
       setReportingMessage(null);
     }
@@ -502,12 +495,7 @@ function Messages() {
     }
 
     markMessagesAsRead(selectedConversation.id);
-  }, [
-    selectedConversation?.id,
-    user?.id,
-    loadingMessages,
-    markMessagesAsRead,
-  ]);
+  }, [selectedConversation?.id, user?.id, loadingMessages, markMessagesAsRead]);
 
   useEffect(() => {
     if (!user?.id || !conversations.length) return;
@@ -714,7 +702,7 @@ function Messages() {
                                 aria-expanded={openMessageMenu === message.id}
                                 onClick={() =>
                                   setOpenMessageMenu((current) =>
-                                    current === message.id ? null : message.id
+                                    current === message.id ? null : message.id,
                                   )
                                 }
                               >
@@ -724,9 +712,24 @@ function Messages() {
                                   viewBox="0 0 22 22"
                                   aria-hidden="true"
                                 >
-                                  <circle cx="11" cy="5" r="1.8" fill="currentColor" />
-                                  <circle cx="11" cy="11" r="1.8" fill="currentColor" />
-                                  <circle cx="11" cy="17" r="1.8" fill="currentColor" />
+                                  <circle
+                                    cx="11"
+                                    cy="5"
+                                    r="1.8"
+                                    fill="currentColor"
+                                  />
+                                  <circle
+                                    cx="11"
+                                    cy="11"
+                                    r="1.8"
+                                    fill="currentColor"
+                                  />
+                                  <circle
+                                    cx="11"
+                                    cy="17"
+                                    r="1.8"
+                                    fill="currentColor"
+                                  />
                                 </svg>
                               </button>
 
@@ -741,7 +744,9 @@ function Messages() {
                                       reportingMessage !== null ||
                                       reportedMessages.includes(message.id)
                                     }
-                                    onClick={() => handleReportMessage(message.id)}
+                                    onClick={() =>
+                                      handleReportMessage(message.id)
+                                    }
                                   >
                                     {reportedMessages.includes(message.id)
                                       ? "Message reported"
