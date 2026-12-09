@@ -158,6 +158,7 @@ function Messages() {
   }
 
   const bottomRef = useRef(null);
+  const messageInputRef = useRef(null);
   const requestRef = useRef(0);
   const unreadCountsRef = useRef({});
   const unreadEpochRef = useRef(0);
@@ -459,6 +460,7 @@ function Messages() {
 
     setSending(true);
     setError("");
+    messageInputRef.current?.focus();
 
     try {
       const message = await sendMessage(conversationId, user.id, content);
@@ -804,12 +806,13 @@ function Messages() {
 
                 <form className="message-composer" onSubmit={handleSendMessage}>
                   <input
+                    ref={messageInputRef}
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Write a message..."
-                    aria-label="Write a message"
-                    disabled={sending}
+                    aria-label="Write a message..."
+                    readOnly={sending}
                   />
 
                   <button
