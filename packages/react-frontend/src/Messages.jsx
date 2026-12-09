@@ -298,6 +298,7 @@ function Messages() {
     };
   }, [user?.id, conversationRefresh]);
 
+  
   useEffect(() => {
     if (!user?.id) return;
 
