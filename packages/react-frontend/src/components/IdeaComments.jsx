@@ -121,7 +121,9 @@ function IdeaComments({ ideaId, currentUserId }) {
       {loading ? (
         <p className="comments-status">Loading comments...</p>
       ) : comments.length === 0 ? (
-        <p className="comments-status">No comments yet. Start the conversation.</p>
+        <p className="comments-status">
+          No comments yet. Start the conversation.
+        </p>
       ) : (
         <div className="comment-list">
           {comments.map((comment) => (

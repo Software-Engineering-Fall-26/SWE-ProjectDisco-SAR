@@ -28,7 +28,10 @@ export function formatAuthError(error, mode) {
     return "That email already has an account. Log in, or reset your password if you forgot it.";
   }
 
-  if (code === "invalid_credentials" || /invalid login credentials/i.test(message)) {
+  if (
+    code === "invalid_credentials" ||
+    /invalid login credentials/i.test(message)
+  ) {
     return "Wrong email or password. If this email already has an account, reset your password.";
   }
 
@@ -36,7 +39,10 @@ export function formatAuthError(error, mode) {
     return "This email is not confirmed yet. Check your inbox, or turn off Confirm email in Supabase Auth settings.";
   }
 
-  if (code === "weak_password" || /password/i.test(code || "") && /weak|least/i.test(message)) {
+  if (
+    code === "weak_password" ||
+    (/password/i.test(code || "") && /weak|least/i.test(message))
+  ) {
     return "Choose a stronger password. Use at least 6 characters.";
   }
 

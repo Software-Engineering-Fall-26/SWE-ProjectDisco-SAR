@@ -24,11 +24,30 @@ import {
   deleteIdea,
 } from "./services/ideasAPi";
 import PublishFlag from "./components/PublishFlag";
+import { loadInvestorCache, saveInvestorCache } from "./services/investorCache";
+import FollowingFeed from "./components/FollowingFeed";
+import FriendsSharedIdeas from "./components/FriendsSharedIdeas";
+
+function removeStateEntry(setState, id) {
+  setState((current) => {
+    if (!Object.prototype.hasOwnProperty.call(current, id)) {
+      return current;
+    }
+
+    const next = { ...current };
+    delete next[id];
+    return next;
+  });
+}
 
 function Ideas() {
   const [ideas, setIdeas] = useState([]);
-  const [ideaToEdit, setIdeaToEdit] = useState(null);
-  const [selectedIdea, setSelectedIdea] = useState(null);
+  const [editingIdeaId, setEditingIdeaId] = useState(null);
+  const [selectedIdeaId, setSelectedIdeaId] = useState(null);
+
+  const ideaToEdit = ideas.find((idea) => idea.id === editingIdeaId) ?? null;
+
+  const selectedIdea = ideas.find((idea) => idea.id === selectedIdeaId) ?? null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [analyses, setAnalyses] = useState({});
@@ -69,21 +88,7 @@ function Ideas() {
 
   function replaceIdea(updatedIdea) {
     setIdeas((current) =>
-      current.map((idea) => {
-        if (idea.id === updatedIdea.id) {
-          return updatedIdea;
-        }
-
-        return idea;
-      }),
-    );
-
-    if (ideaToEdit?.id === updatedIdea.id) {
-      setIdeaToEdit(updatedIdea);
-    }
-
-    setSelectedIdea((currentIdea) =>
-      currentIdea?.id === updatedIdea.id ? updatedIdea : currentIdea,
+      current.map((idea) => (idea.id === updatedIdea.id ? updatedIdea : idea)),
     );
   }
 
@@ -96,24 +101,9 @@ function Ideas() {
   }
 
   function dismissCoach(id) {
-    setAnalyses((current) => {
-      if (!current[id]) {
-        return current;
-      }
+    removeStateEntry(setAnalyses, id);
+    removeStateEntry(setEnhancements, id);
 
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
-    setEnhancements((current) => {
-      if (!current[id]) {
-        return current;
-      }
-
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
     setOpenPanel((current) => (current?.id === id ? null : current));
   }
 
@@ -121,43 +111,34 @@ function Ideas() {
     setError("");
 
     try {
-      if (ideaToEdit) {
-        const updatedIdea = await updateIdea(ideaToEdit.id, {
+      const isEditing = Boolean(ideaToEdit);
+      let savedIdea;
+
+      if (isEditing) {
+        savedIdea = await updateIdea(ideaToEdit.id, {
           ...idea,
           moderation_status: ideaToEdit.moderation_status,
           moderation_reason: ideaToEdit.moderation_reason,
         });
-        replaceIdea(updatedIdea);
-        setIdeaToEdit(null);
-        setAnalyses((current) => {
-          const next = { ...current };
-          delete next[updatedIdea.id];
-          return next;
-        });
-        setInvestors((current) => {
-          const next = { ...current };
-          delete next[updatedIdea.id];
-          return next;
-        });
 
-        if (idea.isPublic || meta?.accepted) {
-          dismissCoach(updatedIdea.id);
-        } else if (meta?.enhancement) {
-          showEnhancement(updatedIdea.id, meta.enhancement);
-        } else {
-          dismissCoach(updatedIdea.id);
-        }
+        replaceIdea(savedIdea);
+        setEditingIdeaId(null);
+        removeStateEntry(setAnalyses, savedIdea.id);
+        removeStateEntry(setInvestors, savedIdea.id);
       } else {
-        const newIdea = await createIdea(idea);
-        setIdeas((current) => [newIdea, ...current]);
+        savedIdea = await createIdea(idea);
 
-        if (idea.isPublic || meta?.accepted) {
-          dismissCoach(newIdea.id);
-        } else if (meta?.enhancement) {
-          showEnhancement(newIdea.id, meta.enhancement);
-        } else {
-          runEnhance(newIdea);
-        }
+        setIdeas((current) => [savedIdea, ...current]);
+      }
+
+      if (idea.isPublic || meta?.accepted) {
+        dismissCoach(savedIdea.id);
+      } else if (meta?.enhancement) {
+        showEnhancement(savedIdea.id, meta.enhancement);
+      } else if (isEditing) {
+        dismissCoach(savedIdea.id);
+      } else {
+        runEnhance(savedIdea);
       }
 
       return true;
@@ -170,16 +151,19 @@ function Ideas() {
       return false;
     }
   }
-
   function selectIdea(idea) {
     setPublishFlags([]);
-    setSelectedIdea(idea);
+    setSelectedIdeaId(idea.id);
   }
 
   function handleEdit(idea) {
-    setIdeaToEdit(idea);
-    setSelectedIdea(null);
+    setEditingIdeaId(idea.id);
+    setSelectedIdeaId(null);
     setError("");
+  }
+
+  function cancelEdit() {
+    setEditingIdeaId(null);
   }
 
   async function handleDelete(id) {
@@ -198,40 +182,15 @@ function Ideas() {
 
       setIdeas((current) => current.filter((idea) => idea.id !== id));
 
-      if (ideaToEdit?.id === id) {
-        setIdeaToEdit(null);
-      }
+      setEditingIdeaId((current) => (current === id ? null : current));
 
-      setSelectedIdea((currentIdea) =>
-        currentIdea?.id === id ? null : currentIdea,
-      );
+      setSelectedIdeaId((current) => (current === id ? null : current));
 
-      setAnalyses((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
-      setEnhancements((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
-      setInvestors((current) => {
-        const next = { ...current };
-        delete next[id];
-        return next;
-      });
-
-      if (openPanel?.id === id) {
-        setOpenPanel(null);
-      }
+      dismissCoach(id);
+      removeStateEntry(setInvestors, id);
     } catch (deleteError) {
       setError(deleteError.message);
     }
-  }
-
-  function cancelEdit() {
-    setIdeaToEdit(null);
   }
 
   async function runAnalysis(idea) {
@@ -332,28 +291,69 @@ function Ideas() {
     runEnhance(idea);
   }
 
-  async function runFindInvestors(idea) {
+  async function runFindInvestors(idea, { refresh = false } = {}) {
     setFindingInvestorsId(idea.id);
     setOpenPanel({ id: idea.id, mode: "investors" });
     setInvestors((current) => ({
       ...current,
       [idea.id]: {
+        ...current[idea.id],
         result: current[idea.id]?.result ?? null,
         error: "",
       },
     }));
 
+    let cacheWarning = "";
     try {
-      const result = await findInvestors(idea);
+      if (!refresh) {
+        try {
+          const cached = await loadInvestorCache(idea);
+          if (cached) {
+            setInvestors((current) => ({
+              ...current,
+              [idea.id]: { ...cached, error: "" },
+            }));
+            return;
+          }
+        } catch {
+          cacheWarning =
+            "Could not load saved investors. Results may not be saved between visits.";
+        }
+      }
 
+      const result = await findInvestors(idea);
+      if (
+        result.investors.length === 0 &&
+        investors[idea.id]?.result?.investors?.length
+      ) {
+        setInvestors((current) => ({
+          ...current,
+          [idea.id]: {
+            ...current[idea.id],
+            error:
+              "The refresh found no investors. Your previous list is still shown.",
+          },
+        }));
+        return;
+      }
+      let savedAt = null;
+      if (result.investors.length > 0) {
+        try {
+          savedAt = await saveInvestorCache(idea, result);
+          cacheWarning = "";
+        } catch {
+          cacheWarning = "Could not save these investors for your next visit.";
+        }
+      }
       setInvestors((current) => ({
         ...current,
-        [idea.id]: { result, error: "" },
+        [idea.id]: { result, savedAt, outdated: false, error: cacheWarning },
       }));
     } catch (investorError) {
       setInvestors((current) => ({
         ...current,
         [idea.id]: {
+          ...current[idea.id],
           result: current[idea.id]?.result ?? null,
           error: investorError.message,
         },
@@ -406,11 +406,20 @@ function Ideas() {
         description: enhancement.enhancedDescription,
         lookingFor: idea.looking_for || "",
         isPublic: Boolean(idea.is_public),
+        isFriendsOnly: Boolean(idea.is_friends_only),
         moderation_status: idea.moderation_status,
         moderation_reason: idea.moderation_reason,
       });
 
       replaceIdea(updatedIdea);
+      setInvestors((current) =>
+        current[idea.id]
+          ? {
+              ...current,
+              [idea.id]: { ...current[idea.id], outdated: true },
+            }
+          : current,
+      );
       dismissCoach(idea.id);
       setPublishFlags([]);
     } catch (applyError) {
@@ -492,8 +501,7 @@ function Ideas() {
   const selectedEnhancementApplied =
     selectedEnhancement?.result &&
     selectedIdea.title === selectedEnhancement.result.enhancedTitle &&
-    selectedIdea.description ===
-      selectedEnhancement.result.enhancedDescription;
+    selectedIdea.description === selectedEnhancement.result.enhancedDescription;
   const selectedReview = selectedIdea ? reviewPublicIdea(selectedIdea) : null;
   const selectedFlagged = Boolean(
     selectedIdea?.is_public && selectedReview && !selectedReview.allowed,
@@ -513,31 +521,38 @@ function Ideas() {
           Write the idea, then enhance it. You get a sharper version and the
           specific changes that would make it stronger. Open an idea to find
           investors who publicly back that niche. It stays private until you
-          publish. Inappropriate ideas can't be published, and Disco flags
-          why.
+          publish. Inappropriate ideas can't be published, and Disco flags why.
         </p>
       </header>
 
       {error && <p className="error-message">{error}</p>}
 
-      <IdeaForm
-        key={`${ideaToEdit?.id ?? "new-idea"}-${ideaToEdit?.is_public ? "public" : "private"}`}
-        ideaToEdit={ideaToEdit}
-        onSave={handleSave}
-        onCancel={cancelEdit}
-      />
+      <div className="ideas-content">
+        <div className="ideas-main">
+          <IdeaForm
+            key={`${ideaToEdit?.id ?? "new-idea"}-${ideaToEdit?.is_public ? "public" : "private"}`}
+            ideaToEdit={ideaToEdit}
+            onSave={handleSave}
+            onCancel={cancelEdit}
+          />
 
-      <section className="ideas-list">
-        <div className="section-heading">
-          <h2>Your ideas</h2>
+          <section className="ideas-list">
+            <div className="section-heading">
+              <h2>Your ideas</h2>
+            </div>
+
+            {loading ? (
+              <p className="empty-state">Loading ideas...</p>
+            ) : (
+              <IdeasTable ideas={ideas} onSelectIdea={selectIdea} />
+            )}
+          </section>
         </div>
-
-        {loading ? (
-          <p className="empty-state">Loading ideas...</p>
-        ) : (
-          <IdeasTable ideas={ideas} onSelectIdea={selectIdea} />
-        )}
-      </section>
+        <div className="ideas-side-panels">
+          <FriendsSharedIdeas />
+          <FollowingFeed />
+        </div>
+      </div>
 
       {selectedIdea && (
         <IdeaDetailModal
@@ -547,7 +562,7 @@ function Ideas() {
           visibilityLabel={selectedFlagged ? "Flagged" : undefined}
           visibilityTone={selectedFlagged ? "flagged" : undefined}
           onClose={() => {
-            setSelectedIdea(null);
+            setSelectedIdeaId(null);
             setPublishFlags([]);
           }}
         >
@@ -609,9 +624,13 @@ function Ideas() {
           {showingSelectedInvestors && (
             <IdeaInvestors
               result={selectedInvestors?.result}
+              savedAt={selectedInvestors?.savedAt}
+              outdated={selectedInvestors?.outdated}
               loading={findingInvestorsId === selectedIdea.id}
               error={selectedInvestors?.error}
-              onRefresh={() => runFindInvestors(selectedIdea)}
+              onRefresh={() =>
+                runFindInvestors(selectedIdea, { refresh: true })
+              }
             />
           )}
 

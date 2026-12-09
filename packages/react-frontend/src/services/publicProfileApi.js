@@ -59,7 +59,7 @@ export async function fetchPublicLinkedInAccount(userId) {
 
   const { data, error } = await supabase
     .from("social_accounts")
-    .select("provider, display_name")
+    .select("provider, display_name, profile_url")
     .eq("user_id", userId)
     .eq("provider", "linkedin")
     .maybeSingle();

@@ -1,140 +1,168 @@
+/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
 import "./pages.css";
+import Friends from "./components/Friends";
 import {
-    fetchConversations,
-    fetchMessages,
-    sendMessage,
-    subscribeToMessages,
-    fetchUnreadCounts,
-    markConversationRead,
-    subscribeToUnreadMessages,
-    deleteConversationForCurrentUser,
+  fetchConversations,
+  fetchMessages,
+  sendMessage,
+  subscribeToMessages,
+  fetchUnreadCounts,
+  markConversationRead,
+  subscribeToUnreadMessages,
+  deleteConversationForCurrentUser,
 } from "./services/messagesAPI";
 import {
   fetchIncomingCollaborationRequests,
   respondToCollaborationRequest,
 } from "./services/collaborationAPI";
 
-
 function ConversationAvatar({ name, avatarPath }) {
-    const [imageFailed, setImageFailed] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
 
-    const avatarUrl = avatarPath
-        ? avatarPath.startsWith("http")
-            ? avatarPath
-            : supabase.storage
-                .from("avatars")
-                .getPublicUrl(avatarPath).data.publicUrl
-        : null;
+  const avatarUrl = avatarPath
+    ? avatarPath.startsWith("http")
+      ? avatarPath
+      : supabase.storage.from("avatars").getPublicUrl(avatarPath).data.publicUrl
+    : null;
 
-    useEffect(() => {
-        setImageFailed(false);
-    }, [avatarPath]);
+  useEffect(() => {
+    setImageFailed(false);
+  }, [avatarPath]);
 
-    return (
-        <div className="conversation-avatar">
-            {avatarUrl && !imageFailed ? (
-                <img
-                    src={avatarUrl}
-                    alt={`${name}'s profile`}
-                    onError={() => setImageFailed(true)}
-                    style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        borderRadius: "50%",
-                        display: "block",
-                    }}
-                />
-            ) : (
-                name.charAt(0).toUpperCase()
-            )}
-        </div>
-    );
+  return (
+    <div className="conversation-avatar">
+      {avatarUrl && !imageFailed ? (
+        <img
+          src={avatarUrl}
+          alt={`${name}'s profile`}
+          onError={() => setImageFailed(true)}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            borderRadius: "50%",
+            display: "block",
+          }}
+        />
+      ) : (
+        name.charAt(0).toUpperCase()
+      )}
+    </div>
+  );
 }
 
-
 function Messages() {
-    const { user } = useAuth();
+  const { user } = useAuth();
 
-    const [collaborationRequests, setCollaborationRequests] = useState([]);
-    const [requestsOpen, setRequestsOpen] = useState(false);
-    const [requestsLoading, setRequestsLoading] = useState(false);
-    const [requestsError, setRequestsError] = useState("");
-    const [processingRequestId, setProcessingRequestId] = useState(null);
+  const [collaborationRequests, setCollaborationRequests] = useState([]);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [requestsError, setRequestsError] = useState("");
+  const [processingRequestId, setProcessingRequestId] = useState(null);
 
-    const [conversations, setConversations] = useState([]);
-    const [messages, setMessages] = useState([]);
-    const [selectedConversation, setSelectedConversation] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [loadingMessages, setLoadingMessages] = useState(false);
-    const [sending, setSending] = useState(false);
-    const [newMessage, setNewMessage] = useState("");
-    const [search, setSearch] = useState("");
-    const [error, setError] = useState("");
-    const [unreadCounts, setUnreadCounts] = useState({});
-    const [deletingConversation, setDeletingConversation] = useState(false);
+  const [conversations, setConversations] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [selectedConversation, setSelectedConversation] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [newMessage, setNewMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const [unreadCounts, setUnreadCounts] = useState({});
+  const [deletingConversation, setDeletingConversation] = useState(false);
+  const [conversationRefresh, setConversationRefresh] = useState(0);
+  const [openMessageMenu, setOpenMessageMenu] = useState(null);
+  const [reportingMessage, setReportingMessage] = useState(null);
+  const [reportedMessages, setReportedMessages] = useState([]);
 
-    async function openCollaborationRequests() {
-        setRequestsOpen(true);
-        setRequestsLoading(true);
-        setRequestsError("");
+  useEffect(() => {
+    if (openMessageMenu === null) return;
 
-        try {
-            const requests = await fetchIncomingCollaborationRequests(user?.id);
-            setCollaborationRequests(requests);
-        } catch (err) {
-            setRequestsError(err.message);
-        } finally {
-            setRequestsLoading(false);
-        }
-
+    function handleClickOutside(event) {
+      if (
+        !event.target.closest(".message-options-menu") &&
+        !event.target.closest(".message-options-button")
+      ) {
+        setOpenMessageMenu(null);
+      }
     }
 
-    async function handleCollaborationDecision(requestId, accept) {
-        if (processingRequestId) return;
+    document.addEventListener("pointerdown", handleClickOutside);
 
-        setProcessingRequestId(requestId);
-        setRequestsError("");
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside);
+    };
+  }, [openMessageMenu]);
 
-        try {
-            const conversationId =
-            await respondToCollaborationRequest(requestId, accept);
+  async function openCollaborationRequests() {
+    setRequestsOpen(true);
+    setRequestsLoading(true);
+    setRequestsError("");
 
-            // Remove the handled request from the pending list.
-            setCollaborationRequests((current) =>
-            current.filter((request) => request.id !== requestId)
-            );
-
-            if (accept && conversationId) {
-            // Refresh the conversation list after acceptance.
-            const updatedConversations =
-                await fetchConversations(user.id);
-
-            setConversations(updatedConversations);
-
-            // Open the accepted conversation.
-            const conversation = updatedConversations.find(
-                (item) => item.id === conversationId
-            );
-
-            if (conversation) {
-                setSelectedConversation(conversation);
-                setNewMessage("");
-            }
-
-            setRequestsOpen(false);
-            }
-        } catch (err) {
-            console.error("Collaboration request error:", err);
-            setRequestsError(err.message);
-        } finally {
-            setProcessingRequestId(null);
-        }
+    try {
+      const requests = await fetchIncomingCollaborationRequests(user?.id);
+      setCollaborationRequests(requests);
+    } catch (err) {
+      setRequestsError(err.message);
+    } finally {
+      setRequestsLoading(false);
     }
+  }
+
+  async function handleCollaborationDecision(requestId, accept) {
+    if (processingRequestId) return;
+
+    setProcessingRequestId(requestId);
+    setRequestsError("");
+
+    try {
+      const conversationId = await respondToCollaborationRequest(
+        requestId,
+        accept,
+      );
+
+      // Remove the handled request from the pending list.
+      setCollaborationRequests((current) =>
+        current.filter((request) => request.id !== requestId),
+      );
+
+      if (accept && conversationId) {
+        // Refresh the conversation list after acceptance.
+        const updatedConversations = await fetchConversations(user.id);
+
+        setConversations(updatedConversations);
+
+        // Open the accepted conversation.
+        const conversation = updatedConversations.find(
+          (item) => item.id === conversationId,
+        );
+
+        if (conversation) {
+          setSelectedConversation(conversation);
+          setNewMessage("");
+        }
+
+        setRequestsOpen(false);
+      }
+    } catch (err) {
+      console.error("Collaboration request error:", err);
+      setRequestsError(err.message);
+    } finally {
+      setProcessingRequestId(null);
+    }
+  }
+
+  const bottomRef = useRef(null);
+  const requestRef = useRef(0);
+
+  const markMessagesAsRead = useCallback(
+    async (conversationId) => {
+      if (!user?.id) return;
 
     const bottomRef = useRef(null);
     const requestRef = useRef(0);
@@ -162,11 +190,18 @@ function Messages() {
         );
     }
 
-    async function markMessagesAsRead(conversationId) {
-        if (!user?.id) return;
+        setUnreadCounts((current) => ({
+          ...current,
+          [conversationId]: 0,
+        }));
 
-        try {
-            await markConversationRead(conversationId);
+        window.dispatchEvent(new Event("disco:messages-read"));
+      } catch (err) {
+        console.error("Failed to mark messages as read:", err);
+      }
+    },
+    [user?.id],
+  );
 
             publishReadState(
                 {
@@ -178,53 +213,108 @@ function Messages() {
         } catch (err) {
             console.error("Failed to mark messages as read:", err);
         }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
 
-    function getOtherUser(conversation) {
-        return conversation.members?.find(
-            (member) => member.user_id !== user?.id
-        )?.profile ?? null;
-    }
+    loadConversations();
 
-    useEffect(() => {
-        if (conversations.length > 0) {
-            console.log(
-                "OTHER USER PROFILE:",
-                getOtherUser(conversations[0])
-            );
-        }
-    }, [conversations]);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, conversationRefresh]);
 
-    function getName(conversation) {
-        return getOtherUser(conversation)?.display_name ||
-            conversation.title ||
-            "Unknown user";
-    }
+  useEffect(() => {
+    if (!user?.id) return;
 
-    function formatTime(date) {
-        if (!date) return "";
+    const channel = supabase
+      .channel(`restored-conversations-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "conversation_members",
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          if (payload.new.deleted_at === null) {
+            setConversationRefresh((current) => current + 1);
+          }
+        },
+      )
+      .subscribe();
 
-        return new Date(date).toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-        });
-    }
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
-    function formatDate(date) {
-        return new Date(date).toLocaleDateString([], {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-        });
-    }
+  useEffect(() => {
+    if (!selectedConversation?.id) return;
 
-    async function handleDeleteConversation() {
-        if (!selectedConversation || deletingConversation) return;
+    const conversationId = selectedConversation.id;
+    const requestId = ++requestRef.current;
+    let active = true;
+    let pendingMessages = [];
 
-        const name = getName(selectedConversation);
-        const confirmed = window.confirm(
-            `Remove this conversation with ${name} from your inbox? This does not delete it for the other participant.`,
+    setMessages([]);
+    setLoadingMessages(true);
+    setError("");
+
+    // Subscribe before fetching so messages arriving
+    // during the fetch aren't lost.
+    const unsubscribe = subscribeToMessages(conversationId, (message) => {
+      if (!active) return;
+
+      if (pendingMessages !== null) {
+        pendingMessages.push(message);
+      } else {
+        setMessages((current) =>
+          current.some((m) => m.id === message.id)
+            ? current
+            : [...current, message],
         );
+
+        // Automatically mark incoming messages as read
+        // while this conversation is open.
+        if (message.sender_id !== user?.id) {
+          markMessagesAsRead(conversationId);
+        }
+      }
+    });
+
+    async function loadMessages() {
+      try {
+        const data = await fetchMessages(conversationId);
+
+        if (!active || requestId !== requestRef.current) return;
+
+        const combined = [...(data || []), ...pendingMessages];
+        const unique = Array.from(
+          new Map(combined.map((m) => [m.id, m])).values(),
+        );
+
+        unique.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+        pendingMessages = null;
+        setMessages(unique);
+      } catch (err) {
+        console.error(err);
+        if (active) setError("Unable to load messages.");
+      } finally {
+        if (active) setLoadingMessages(false);
+      }
+    }
+
+    loadMessages();
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [selectedConversation?.id, user?.id, markMessagesAsRead]);
 
         if (!confirmed) return;
 
@@ -250,162 +340,42 @@ function Messages() {
         }
     }
 
-    useEffect(() => {
-        let cancelled = false;
+  async function handleReportMessage(messageId) {
+    if (reportingMessage !== null) return;
+    if (reportedMessages.includes(messageId)) return;
 
-        async function loadConversations() {
-            if (!user?.id) {
-                setConversations([]);
-                setLoading(false);
-                return;
-            }
+    setReportingMessage(messageId);
 
-            setLoading(true);
-            setError("");
+    try {
+      const { error } = await supabase.rpc("report_message", {
+        p_message_id: messageId,
+      });
 
-            try {
-                const data = await fetchConversations(user.id);
-                if (!cancelled) setConversations(data || []);
-            } catch (err) {
-                console.error(err);
-                if (!cancelled) {
-                    setError("Unable to load conversations.");
-                }
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        }
+      if (error) throw error;
 
-        loadConversations();
+      setReportedMessages((current) => [...current, messageId]);
 
-        return () => {
-            cancelled = true;
-        };
-    }, [user?.id]);
+      setOpenMessageMenu(null);
 
-    useEffect(() => {
-        if (!selectedConversation?.id) return;
+      window.alert("Message reported successfully.");
+    } catch (err) {
+      console.error("Message report error:", err);
+      window.alert("Unable to report message. Please try again.");
+    } finally {
+      setReportingMessage(null);
+    }
+  }
 
-        const conversationId = selectedConversation.id;
-        const requestId = ++requestRef.current;
-        let active = true;
-        let pendingMessages = [];
+  async function handleSendMessage(event) {
+    event.preventDefault();
 
-        setMessages([]);
-        setLoadingMessages(true);
-        setError("");
+    const content = newMessage.trim();
 
-        // Subscribe before fetching so messages arriving
-        // during the fetch aren't lost.
-        const unsubscribe = subscribeToMessages(
-            conversationId,
-            (message) => {
-                if (!active) return;
-
-                if (pendingMessages !== null) {
-                    pendingMessages.push(message);
-                } else {
-                    setMessages((current) =>
-                        current.some((m) => m.id === message.id)
-                            ? current
-                            : [...current, message]
-                    );
-
-                    // Automatically mark incoming messages as read
-                    // while this conversation is open.
-                    if (message.sender_id !== user?.id) {
-                        markMessagesAsRead(conversationId);
-                    }
-                }
-            }
-        );
-
-        async function loadMessages() {
-            try {
-                const data = await fetchMessages(conversationId);
-
-                if (!active || requestId !== requestRef.current) return;
-
-                const combined = [...(data || []), ...pendingMessages];
-                const unique = Array.from(
-                    new Map(combined.map((m) => [m.id, m])).values()
-                );
-
-                unique.sort(
-                    (a, b) =>
-                        new Date(a.created_at) -
-                        new Date(b.created_at)
-                );
-
-                pendingMessages = null;
-                setMessages(unique);
-            } catch (err) {
-                console.error(err);
-                if (active) setError("Unable to load messages.");
-            } finally {
-                if (active) setLoadingMessages(false);
-            }
-        }
-
-        loadMessages();
-
-        return () => {
-            active = false;
-            unsubscribe();
-        };
-    }, [selectedConversation?.id]);
-
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "end",
-        });
-    }, [messages]);
-
-    async function handleSendMessage(event) {
-        event.preventDefault();
-
-        const content = newMessage.trim();
-
-        if (!content || !selectedConversation || !user?.id || sending) {
-            return;
-        }
-
-        const conversationId = selectedConversation.id;
-
-        setSending(true);
-        setError("");
-
-        try {
-            const message = await sendMessage(
-                conversationId,
-                user.id,
-                content
-            );
-
-            if (message) {
-                setMessages((current) =>
-                    current.some((m) => m.id === message.id)
-                        ? current
-                        : [...current, message]
-                );
-            }
-
-            setNewMessage("");
-        } catch (err) {
-            console.error(err);
-            setError("Could not send your message.");
-        } finally {
-            setSending(false);
-        }
+    if (!content || !selectedConversation || !user?.id || sending) {
+      return;
     }
 
-    const filteredConversations = conversations.filter(
-        (conversation) =>
-            getName(conversation)
-                .toLowerCase()
-                .includes(search.toLowerCase())
-    );
+    const conversationId = selectedConversation.id;
 
     useEffect(() => {
         if (!user?.id) {
@@ -413,7 +383,8 @@ function Messages() {
             return;
         }
 
-        let active = true;
+    try {
+      const message = await sendMessage(conversationId, user.id, content);
 
         async function loadUnread() {
             const epoch = unreadEpochRef.current;
@@ -429,41 +400,47 @@ function Messages() {
             }
         }
 
-        loadUnread();
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadCounts({});
+      return;
+    }
 
-        return () => {
-            active = false;
-        };
-    }, [user?.id]);
+    let active = true;
 
-    useEffect(() => {
-        if (
-            !user?.id ||
-            !selectedConversation?.id ||
-            loadingMessages
-        ) {
-            return;
+    async function loadUnread() {
+      try {
+        const counts = await fetchUnreadCounts(user.id);
+
+        if (active) {
+          setUnreadCounts(counts);
         }
+      } catch (err) {
+        console.error("Unread messages error:", err);
+      }
+    }
 
-        let active = true;
+    loadUnread();
 
-        async function markRead() {
-            await markMessagesAsRead(selectedConversation.id);
-        }
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
-        markRead();
+  useEffect(() => {
+    if (!user?.id || !selectedConversation?.id || loadingMessages) {
+      return;
+    }
 
-        return () => {
-            active = false;
-        };
-    }, [selectedConversation?.id, user?.id, loadingMessages]);
+    markMessagesAsRead(selectedConversation.id);
+  }, [selectedConversation?.id, user?.id, loadingMessages, markMessagesAsRead]);
 
-    useEffect(() => {
-        if (!user?.id || !conversations.length) return;
+  useEffect(() => {
+    if (!user?.id || !conversations.length) return;
 
-        let active = true;
+    let active = true;
 
-        const conversationIds = conversations.map((c) => c.id);
+    const conversationIds = conversations.map((c) => c.id);
 
         const unsubscribe = subscribeToUnreadMessages(
             conversationIds,
@@ -482,358 +459,389 @@ function Messages() {
             }
         );
 
-        return () => {
-            active = false;
-            unsubscribe();
-        };
-    }, [user?.id, conversations]);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [user?.id, conversations]);
 
-    if (!user) {
-        return <p>Please log in to view messages.</p>;
-    }
+  if (!user) {
+    return <p>Please log in to view messages.</p>;
+  }
 
-    return (
-        <div className="messages-page">
-            <div className="messages-page-heading">
-                <div>
-                    <p className="page-kicker">YOUR INBOX</p>
-                    <h1>Messages</h1>
-                    <p className="page-intro">
-                        Connect and collaborate with other members.
-                    </p>
+  return (
+    <div className="messages-page">
+      <div className="messages-page-heading">
+        <div>
+          <p className="page-kicker">YOUR INBOX</p>
+          <h1>Messages</h1>
+          <p className="page-intro">
+            Connect and collaborate with other members.
+          </p>
+        </div>
+      </div>
+
+      <div className="collaboration-requests-toolbar">
+        <button
+          type="button"
+          className="collaboration-requests-trigger"
+          onClick={openCollaborationRequests}
+        >
+          <span aria-hidden="true">✉</span>
+          <span>Collaboration Requests</span>
+        </button>
+      </div>
+
+      <div className="messages-content">
+        <div className="messages-layout">
+          <aside className="conversation-list">
+            <div className="conversation-list-header">
+              <div className="conversation-title-row">
+                <h2>Conversations</h2>
+                <span className="conversation-count">
+                  {conversations.length}
+                </span>
+              </div>
+
+              <input
+                className="conversation-search"
+                type="search"
+                placeholder="Search conversations..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <div className="conversation-items">
+              {loading ? (
+                <p className="messages-placeholder">Loading conversations...</p>
+              ) : filteredConversations.length === 0 ? (
+                <div className="messages-empty">
+                  <p>
+                    {search
+                      ? "No matching conversations."
+                      : "No conversations yet."}
+                  </p>
                 </div>
-            </div>
+              ) : (
+                filteredConversations.map((conversation) => {
+                  const name = getName(conversation);
+                  const active = selectedConversation?.id === conversation.id;
 
-            <div className="collaboration-requests-toolbar">
-                <button
-                type="button"
-                className="collaboration-requests-trigger"
-                onClick={openCollaborationRequests}
-                >
-                <span aria-hidden="true">✉</span>
-                <span>Collaboration Requests</span>
-                </button>
-            </div>
-
-            <div className="messages-layout">
-                <aside className="conversation-list">
-                    <div className="conversation-list-header">
-                        <div className="conversation-title-row">
-                            <h2>Conversations</h2>
-                            <span className="conversation-count">
-                                {conversations.length}
-                            </span>
-                        </div>
-
-                        <input
-                            className="conversation-search"
-                            type="search"
-                            placeholder="Search conversations..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </div>
-
-                    <div className="conversation-items">
-                        {loading ? (
-                            <p className="messages-placeholder">
-                                Loading conversations...
-                            </p>
-                        ) : filteredConversations.length === 0 ? (
-                            <div className="messages-empty">
-                                <p>
-                                    {search
-                                        ? "No matching conversations."
-                                        : "No conversations yet."}
-                                </p>
-                            </div>
-                        ) : (
-                            filteredConversations.map((conversation) => {
-                                const name = getName(conversation);
-                                const active =
-                                    selectedConversation?.id ===
-                                    conversation.id;
-
-                                return (
-                                    <button
-                                        key={conversation.id}
-                                        type="button"
-                                        className={`conversation-item ${
-                                            active ? "active" : ""
-                                        }`}
-                                        onClick={() => {
-                                            setSelectedConversation(conversation);
-                                            setNewMessage("");
-                                        }}
-                                    >
-                                        <ConversationAvatar
-                                            name={name}
-                                            avatarPath={getOtherUser(conversation)?.avatar_path}
-                                        />
-
-                                        <div className="conversation-info">
-                                            <strong>{name}</strong>
-                                            <span>
-                                                {conversation.type === "group"
-                                                    ? "Group conversation"
-                                                    : "Direct message"}
-                                            </span>
-                                        </div>
-
-                                        {(unreadCounts[conversation.id] || 0) > 0 && (
-                                            <span className="unread-count">
-                                                {unreadCounts[conversation.id] > 99
-                                                    ? "99+"
-                                                    : unreadCounts[conversation.id]}
-                                            </span>
-                                        )}
-                                    </button>
-                                );
-                            })
-                        )}
-                    </div>
-                </aside>
-
-                <section className="chat-area">
-                    {!selectedConversation ? (
-                        <div className="chat-welcome">
-                            <div className="chat-welcome-icon">✉</div>
-                            <h2>Your messages</h2>
-                            <p>
-                                Select a conversation to start chatting
-                                with a potential collaborator.
-                            </p>
-                        </div>
-                    ) : (
-                        <>
-                            <header className="chat-header">
-                                <ConversationAvatar
-                                    name={getName(selectedConversation)}
-                                    avatarPath={getOtherUser(selectedConversation)?.avatar_path}
-                                />
-
-                                <div>
-                                    <h2>{getName(selectedConversation)}</h2>
-                                    <span>
-                                        {selectedConversation.type === "group"
-                                            ? "Group conversation"
-                                            : "Direct conversation"}
-                                    </span>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    className="delete-conversation-button"
-                                    onClick={handleDeleteConversation}
-                                    disabled={deletingConversation}
-                                >
-                                    {deletingConversation
-                                        ? "Removing..."
-                                        : "Delete conversation"}
-                                </button>
-                            </header>
-
-                            <div className="chat-messages">
-                                {loadingMessages ? (
-                                    <p className="messages-placeholder">
-                                        Loading messages...
-                                    </p>
-                                ) : messages.length === 0 ? (
-                                    <div className="chat-empty">
-                                        <p>No messages yet.</p>
-                                        <span>
-                                            Say hello and start the conversation!
-                                        </span>
-                                    </div>
-                                ) : (
-                                    messages.map((message, index) => {
-                                        const mine =
-                                            message.sender_id === user.id;
-
-                                        const previous = messages[index - 1];
-
-                                        const showDate =
-                                            !previous ||
-                                            new Date(previous.created_at)
-                                                .toDateString() !==
-                                            new Date(message.created_at)
-                                                .toDateString();
-
-                                        return (
-                                            <div key={message.id}>
-                                                {showDate && (
-                                                    <div className="message-date">
-                                                        {formatDate(
-                                                            message.created_at
-                                                        )}
-                                                    </div>
-                                                )}
-
-                                                <div
-                                                    className={`message-row ${
-                                                        mine
-                                                            ? "message-mine"
-                                                            : "message-theirs"
-                                                    }`}
-                                                >
-                                                    <div className="message-bubble">
-                                                        <p>{message.content}</p>
-                                                        <span className="message-time">
-                                                            {formatTime(
-                                                                message.created_at
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                )}
-
-                                <div ref={bottomRef} />
-                            </div>
-
-                            {error && (
-                                <p className="chat-error" role="alert">
-                                    {error}
-                                </p>
-                            )}
-
-                            <form
-                                className="message-composer"
-                                onSubmit={handleSendMessage}
-                            >
-                                <input
-                                    type="text"
-                                    value={newMessage}
-                                    onChange={(e) =>
-                                        setNewMessage(e.target.value)
-                                    }
-                                    placeholder="Write a message..."
-                                    aria-label="Write a message"
-                                    disabled={sending}
-                                />
-
-                                <button
-                                    type="submit"
-                                    disabled={
-                                        sending || !newMessage.trim()
-                                    }
-                                >
-                                    {sending ? "Sending..." : "Send →"}
-                                </button>
-                            </form>
-                        </>
-                    )}
-                </section>
-            </div>
-            
-            {requestsOpen && (
-                <div
-                      className="collaboration-requests-backdrop"
-                        style={{
-                            position: "fixed",
-                            inset: 0,
-                            zIndex: 99999,
-                            display: "grid",
-                            placeItems: "center",
-                            backgroundColor: "rgba(0, 0, 0, 0.65)",
-                            padding: "20px",
-                        }}
-                        onClick={() => setRequestsOpen(false)}
-                >
-                    <section
-                    className="collaboration-requests-modal"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="collaboration-requests-title"
-                    onClick={(event) => event.stopPropagation()}
+                  return (
+                    <button
+                      key={conversation.id}
+                      type="button"
+                      className={`conversation-item ${active ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedConversation(conversation);
+                        setNewMessage("");
+                      }}
                     >
-                    <div className="collaboration-requests-header">
-                        <h2 id="collaboration-requests-title">
-                        Collaboration Requests
-                        </h2>
-                        <button
-                        type="button"
-                        onClick={() => setRequestsOpen(false)}
-                        aria-label="Close collaboration requests"
-                        >
-                        ×
-                        </button>
+                      <ConversationAvatar
+                        name={name}
+                        avatarPath={getOtherUser(conversation)?.avatar_path}
+                      />
+
+                      <div className="conversation-info">
+                        <strong>{name}</strong>
+                        <span>
+                          {conversation.type === "group"
+                            ? "Group conversation"
+                            : "Direct message"}
+                        </span>
+                      </div>
+
+                      {(unreadCounts[conversation.id] || 0) > 0 && (
+                        <span className="unread-count">
+                          {unreadCounts[conversation.id] > 99
+                            ? "99+"
+                            : unreadCounts[conversation.id]}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+
+          <section className="chat-area">
+            {!selectedConversation ? (
+              <div className="chat-welcome">
+                <div className="chat-welcome-icon">✉</div>
+                <h2>Your messages</h2>
+                <p>
+                  Select a conversation to start chatting with a potential
+                  collaborator.
+                </p>
+              </div>
+            ) : (
+              <>
+                <header className="chat-header">
+                  <ConversationAvatar
+                    name={getName(selectedConversation)}
+                    avatarPath={getOtherUser(selectedConversation)?.avatar_path}
+                  />
+
+                  <div>
+                    <h2>{getName(selectedConversation)}</h2>
+                    <span>
+                      {selectedConversation.type === "group"
+                        ? "Group conversation"
+                        : "Direct conversation"}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="delete-conversation-button"
+                    onClick={handleDeleteConversation}
+                    disabled={deletingConversation}
+                  >
+                    {deletingConversation
+                      ? "Removing..."
+                      : "Delete conversation"}
+                  </button>
+                </header>
+
+                <div className="chat-messages">
+                  {loadingMessages ? (
+                    <p className="messages-placeholder">Loading messages...</p>
+                  ) : messages.length === 0 ? (
+                    <div className="chat-empty">
+                      <p>No messages yet.</p>
+                      <span>Say hello and start the conversation!</span>
                     </div>
+                  ) : (
+                    messages.map((message, index) => {
+                      const mine = message.sender_id === user.id;
 
-                    {requestsLoading ? (
-                        <p>Loading requests...</p>
-                    ) : requestsError ? (
-                        <p className="error-message" role="alert">
-                        {requestsError}
-                        </p>
-                    ) : collaborationRequests.length === 0 ? (
-                        <p>You have no pending collaboration requests.</p>
-                    ) : (
-                        
-                    <div className="collaboration-requests-list">
-                    {collaborationRequests.map((request) => (
-                        <div
-                        key={request.id}
-                        className="collaboration-request-card"
-                        >
-                        <div className="collaboration-request-details">
-                            <strong>{request.requesterName}</strong>
+                      const previous = messages[index - 1];
 
-                            <p>
-                            Wants to collaborate on{" "}
-                            <strong>{request.ideaTitle}</strong>
-                            </p>
+                      const showDate =
+                        !previous ||
+                        new Date(previous.created_at).toDateString() !==
+                          new Date(message.created_at).toDateString();
 
-                            <span>Pending</span>
+                      return (
+                        <div key={message.id}>
+                          {showDate && (
+                            <div className="message-date">
+                              {formatDate(message.created_at)}
+                            </div>
+                          )}
+
+                          <div
+                            className={`message-row ${
+                              mine ? "message-mine" : "message-theirs"
+                            }`}
+                          >
+                            <div className="message-bubble">
+                              <button
+                                type="button"
+                                className="message-options-button"
+                                aria-label="Message options"
+                                aria-expanded={openMessageMenu === message.id}
+                                onClick={() =>
+                                  setOpenMessageMenu((current) =>
+                                    current === message.id ? null : message.id,
+                                  )
+                                }
+                              >
+                                <svg
+                                  width="22"
+                                  height="22"
+                                  viewBox="0 0 22 22"
+                                  aria-hidden="true"
+                                >
+                                  <circle
+                                    cx="11"
+                                    cy="5"
+                                    r="1.8"
+                                    fill="currentColor"
+                                  />
+                                  <circle
+                                    cx="11"
+                                    cy="11"
+                                    r="1.8"
+                                    fill="currentColor"
+                                  />
+                                  <circle
+                                    cx="11"
+                                    cy="17"
+                                    r="1.8"
+                                    fill="currentColor"
+                                  />
+                                </svg>
+                              </button>
+
+                              <p>{message.content}</p>
+
+                              {openMessageMenu === message.id && (
+                                <div className="message-options-menu">
+                                  <button
+                                    type="button"
+                                    className="report-message-button"
+                                    disabled={
+                                      reportingMessage !== null ||
+                                      reportedMessages.includes(message.id)
+                                    }
+                                    onClick={() =>
+                                      handleReportMessage(message.id)
+                                    }
+                                  >
+                                    {reportedMessages.includes(message.id)
+                                      ? "Message reported"
+                                      : reportingMessage === message.id
+                                        ? "Reporting..."
+                                        : "Report message"}
+                                  </button>
+                                </div>
+                              )}
+
+                              <span className="message-time">
+                                {formatTime(message.created_at)}
+                              </span>
+                            </div>
+                          </div>
                         </div>
+                      );
+                    })
+                  )}
 
-                        <div className="collaboration-request-actions">
-                            <button
-                            type="button"
-                            className="collaboration-request-accept"
-                            title="Accept request"
-                            aria-label={`Accept request from ${request.requesterName}`}
-                            disabled={processingRequestId !== null}
-                            onClick={() => {
-                                console.log("ACCEPT CLICKED", request.id);
-                                handleCollaborationDecision(request.id, true);
-                            }}
-                            >
-                            ✓
-                            </button>
-
-                            <button
-                            type="button"
-                            className="collaboration-request-deny"
-                            title="Deny request"
-                            aria-label={`Deny request from ${request.requesterName}`}
-                            disabled={processingRequestId !== null}
-                            onClick={() => {
-                                console.log("DENY CLICKED", request.id);
-                                handleCollaborationDecision(request.id, false);
-                            }}
-                            >
-                            ×
-                            </button>
-                        </div>
-                        </div>
-                    ))}
-                    </div>
-
-                    )}
-                    </section>
+                  <div ref={bottomRef} />
                 </div>
+
+                {error && (
+                  <p className="chat-error" role="alert">
+                    {error}
+                  </p>
                 )}
 
-            {!selectedConversation && error && (
-                <p className="error-message" role="alert">
-                    {error}
-                </p>
+                <form className="message-composer" onSubmit={handleSendMessage}>
+                  <input
+                    type="text"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Write a message..."
+                    aria-label="Write a message"
+                    disabled={sending}
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={sending || !newMessage.trim()}
+                  >
+                    {sending ? "Sending..." : "Send →"}
+                  </button>
+                </form>
+              </>
             )}
+          </section>
         </div>
-    );
+        <Friends onMessage={openFriendConversation} />
+      </div>
+
+      {requestsOpen && (
+        <div
+          className="collaboration-requests-backdrop"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 99999,
+            display: "grid",
+            placeItems: "center",
+            backgroundColor: "rgba(0, 0, 0, 0.65)",
+            padding: "20px",
+          }}
+          onClick={() => setRequestsOpen(false)}
+        >
+          <section
+            className="collaboration-requests-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="collaboration-requests-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="collaboration-requests-header">
+              <h2 id="collaboration-requests-title">Collaboration Requests</h2>
+              <button
+                type="button"
+                onClick={() => setRequestsOpen(false)}
+                aria-label="Close collaboration requests"
+              >
+                ×
+              </button>
+            </div>
+
+            {requestsLoading ? (
+              <p>Loading requests...</p>
+            ) : requestsError ? (
+              <p className="error-message" role="alert">
+                {requestsError}
+              </p>
+            ) : collaborationRequests.length === 0 ? (
+              <p>You have no pending collaboration requests.</p>
+            ) : (
+              <div className="collaboration-requests-list">
+                {collaborationRequests.map((request) => (
+                  <div key={request.id} className="collaboration-request-card">
+                    <div className="collaboration-request-details">
+                      <strong>{request.requesterName}</strong>
+
+                      <p>
+                        Wants to collaborate on{" "}
+                        <strong>{request.ideaTitle}</strong>
+                      </p>
+
+                      <span>Pending</span>
+                    </div>
+
+                    <div className="collaboration-request-actions">
+                      <button
+                        type="button"
+                        className="collaboration-request-accept"
+                        title="Accept request"
+                        aria-label={`Accept request from ${request.requesterName}`}
+                        disabled={processingRequestId !== null}
+                        onClick={() => {
+                          console.log("ACCEPT CLICKED", request.id);
+                          handleCollaborationDecision(request.id, true);
+                        }}
+                      >
+                        ✓
+                      </button>
+
+                      <button
+                        type="button"
+                        className="collaboration-request-deny"
+                        title="Deny request"
+                        aria-label={`Deny request from ${request.requesterName}`}
+                        disabled={processingRequestId !== null}
+                        onClick={() => {
+                          console.log("DENY CLICKED", request.id);
+                          handleCollaborationDecision(request.id, false);
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {!selectedConversation && error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export default Messages;
