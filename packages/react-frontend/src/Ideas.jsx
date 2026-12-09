@@ -45,11 +45,9 @@ function Ideas() {
   const [editingIdeaId, setEditingIdeaId] = useState(null);
   const [selectedIdeaId, setSelectedIdeaId] = useState(null);
 
-  const ideaToEdit =
-    ideas.find((idea) => idea.id === editingIdeaId) ?? null;
+  const ideaToEdit = ideas.find((idea) => idea.id === editingIdeaId) ?? null;
 
-  const selectedIdea =
-    ideas.find((idea) => idea.id === selectedIdeaId) ?? null;
+  const selectedIdea = ideas.find((idea) => idea.id === selectedIdeaId) ?? null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [analyses, setAnalyses] = useState({});
@@ -90,9 +88,7 @@ function Ideas() {
 
   function replaceIdea(updatedIdea) {
     setIdeas((current) =>
-      current.map((idea) =>
-        idea.id === updatedIdea.id ? updatedIdea : idea
-      )
+      current.map((idea) => (idea.id === updatedIdea.id ? updatedIdea : idea)),
     );
   }
 
@@ -104,13 +100,11 @@ function Ideas() {
     setOpenPanel({ id, mode: "enhance" });
   }
 
- function dismissCoach(id) {
+  function dismissCoach(id) {
     removeStateEntry(setAnalyses, id);
     removeStateEntry(setEnhancements, id);
 
-    setOpenPanel((current) =>
-      current?.id === id ? null : current
-    );
+    setOpenPanel((current) => (current?.id === id ? null : current));
   }
 
   async function handleSave(idea, meta) {
@@ -174,7 +168,7 @@ function Ideas() {
 
   async function handleDelete(id) {
     const shouldDelete = window.confirm(
-      "Are you sure you want to delete this idea?"
+      "Are you sure you want to delete this idea?",
     );
 
     if (!shouldDelete) {
@@ -186,17 +180,11 @@ function Ideas() {
     try {
       await deleteIdea(id);
 
-      setIdeas((current) =>
-        current.filter((idea) => idea.id !== id)
-      );
+      setIdeas((current) => current.filter((idea) => idea.id !== id));
 
-      setEditingIdeaId((current) =>
-        current === id ? null : current
-      );
+      setEditingIdeaId((current) => (current === id ? null : current));
 
-      setSelectedIdeaId((current) =>
-        current === id ? null : current
-      );
+      setSelectedIdeaId((current) => (current === id ? null : current));
 
       dismissCoach(id);
       removeStateEntry(setInvestors, id);
@@ -204,7 +192,6 @@ function Ideas() {
       setError(deleteError.message);
     }
   }
-
 
   async function runAnalysis(idea) {
     setAnalyzingId(idea.id);
