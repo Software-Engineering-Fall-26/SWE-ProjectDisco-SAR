@@ -1,4 +1,9 @@
 import { supabase } from "../supabaseClient";
+import {
+  cacheOwnProfile,
+  clearProfileCache,
+  getCachedAvatarUrl,
+} from "./profileCache";
 
 const PROFILE_FIELDS =
   "display_name, description, is_public, topics, avatar_path, message_permission";
@@ -46,37 +51,31 @@ export function validateAvatar(file) {
 export async function fetchProfile(userId) {
   requireSupabase();
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(PROFILE_FIELDS)
-    .eq("id", userId)
-    .single();
+  return cacheOwnProfile(userId, async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(PROFILE_FIELDS)
+      .eq("id", userId)
+      .single();
 
-  if (error) {
-    throw error;
-  }
-
-  const profile = normalizeProfile(data);
-  let avatarUrl = "";
-
-  if (profile.avatar_path) {
-    const { data: signedUrlData, error: signedUrlError } =
-      await supabase.storage
-        .from("avatars")
-        .createSignedUrl(profile.avatar_path, 60 * 60);
-
-    if (signedUrlError) {
-      throw signedUrlError;
+    if (error) {
+      throw error;
     }
 
-    avatarUrl = signedUrlData.signedUrl;
-  }
+    const profile = normalizeProfile(data);
+    let avatarUrl = "";
 
-  return { profile, avatarUrl };
+    if (profile.avatar_path) {
+      avatarUrl = await getCachedAvatarUrl(profile.avatar_path);
+    }
+
+    return { profile, avatarUrl };
+  });
 }
 
 export async function uploadAvatar(userId, file) {
   requireSupabase();
+  clearProfileCache();
 
   const avatarPath = `${userId}/avatar.${getFileExtension(file)}`;
 
@@ -100,6 +99,7 @@ export async function uploadAvatar(userId, file) {
   if (updateError) {
     throw updateError;
   }
+  clearProfileCache();
 
   const { data: signedUrlData, error: signedUrlError } = await supabase.storage
     .from("avatars")
@@ -111,12 +111,13 @@ export async function uploadAvatar(userId, file) {
 
   return {
     avatarPath,
-    avatarUrl: signedUrlData.signedUrl,
+    avatarUrl: `${signedUrlData.signedUrl}&v=${Date.now()}`,
   };
 }
 
 export async function saveProfile(userId, profile) {
   requireSupabase();
+  clearProfileCache();
 
   const { data, error } = await supabase
     .from("profiles")
@@ -134,6 +135,8 @@ export async function saveProfile(userId, profile) {
   if (error) {
     throw error;
   }
+
+  clearProfileCache();
 
   return normalizeProfile(data);
 }

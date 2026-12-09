@@ -28,6 +28,9 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+For persistent idea analysis, run `supabase/analysis_cache.sql` after `schema.sql`.
+Analysis is saved per idea and accessible only to its owner.
+
 For reports that stay visible pending review, run `supabase/report_review_queue.sql`
 after `idea_moderation.sql` and `notifications.sql`. Developers can review rows
 in Supabase's `idea_reports` table, filtered by `review_status = 'pending'`.

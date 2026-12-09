@@ -24,12 +24,19 @@ function PointList({ title, points }) {
   );
 }
 
-function IdeaAnalysis({ analysis, loading, error, onRefresh }) {
-  if (loading) {
+function IdeaAnalysis({
+  analysis,
+  loading,
+  error,
+  savedAt,
+  outdated,
+  onRefresh,
+}) {
+  if (loading && !analysis) {
     return <p className="analysis-status">Analyzing this idea...</p>;
   }
 
-  if (error) {
+  if (error && !analysis) {
     return (
       <div className="analysis-panel">
         <p className="error-message">{error}</p>
@@ -48,10 +55,22 @@ function IdeaAnalysis({ analysis, loading, error, onRefresh }) {
     <div className="analysis-panel">
       <div className="analysis-heading">
         <h3>Analysis</h3>
-        <button type="button" onClick={onRefresh}>
-          Refresh
+        <button type="button" onClick={onRefresh} disabled={loading}>
+          {loading ? "Analyzing..." : "Refresh"}
         </button>
       </div>
+      {savedAt && (
+        <p className="investor-note">
+          Saved {new Date(savedAt).toLocaleString()}.{" "}
+          {outdated &&
+            "This idea has changed since this analysis; refresh to update it."}
+        </p>
+      )}
+      {error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="analysis-scores">
         <ScoreCard label="Feasibility" rating={analysis.feasibility} />

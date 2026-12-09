@@ -1,4 +1,5 @@
 import { supabase } from "../supabaseClient";
+import { getCachedAvatarUrl } from "./profileCache";
 
 async function call(name, args) {
   if (!supabase) throw new Error("Supabase is not configured.");
@@ -15,13 +16,9 @@ export async function listFriends() {
       let avatarUrl = "";
 
       if (friend.avatar_path) {
-        const { data, error } = await supabase.storage
-          .from("avatars")
-          .createSignedUrl(friend.avatar_path, 60 * 60);
-
-        if (!error) {
-          avatarUrl = data.signedUrl;
-        } else {
+        try {
+          avatarUrl = await getCachedAvatarUrl(friend.avatar_path);
+        } catch (error) {
           console.error("Failed to load friend avatar:", error);
         }
       }
