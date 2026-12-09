@@ -261,7 +261,7 @@ function AppLayout() {
 
         <div className="sidebar-nav">
           <NavLink to="/ideas" className="sidebar-link">
-            Ideas
+            Your Ideas
           </NavLink>
 
           <NavLink to="/board" className="sidebar-link">
