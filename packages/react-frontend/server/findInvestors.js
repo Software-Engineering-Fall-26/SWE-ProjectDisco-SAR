@@ -171,10 +171,18 @@ function asInvestor(item, requireSource) {
   };
 }
 
-export function normalizeInvestors(raw, { live = true } = {}) {
+export function normalizeInvestors(raw, { live = true, idea } = {}) {
   const source = raw?.investors ? raw : raw?.result || raw;
-  const niche = publicText(source?.niche, 80);
-  const summary = publicText(source?.summary, 320);
+  if (!Array.isArray(source?.investors)) {
+    throw new AnalysisError(
+      "Could not find investors for this idea. Add more detail about the product and its market, then try again.",
+    );
+  }
+  const niche =
+    publicText(source?.niche, 80) || publicText(idea?.title, 80) || "Your idea";
+  const summary =
+    publicText(source?.summary, 320) ||
+    "Review these potential matches and their sources before reaching out.";
   const list = Array.isArray(source?.investors) ? source.investors : [];
   const seen = new Set();
   const investors = [];
@@ -200,12 +208,6 @@ export function normalizeInvestors(raw, { live = true } = {}) {
     }
   }
 
-  if (!niche || !summary) {
-    throw new AnalysisError(
-      "Groq returned an unexpected investor list. Try again.",
-    );
-  }
-
   return {
     niche,
     summary,
@@ -223,7 +225,7 @@ async function investorsFromKnowledge(idea, apiKey) {
     temperature: 0.2,
   });
 
-  return normalizeInvestors(raw, { live: false });
+  return normalizeInvestors(raw, { live: false, idea });
 }
 
 export async function findInvestorsWithGroq(idea, apiKey) {
@@ -242,7 +244,7 @@ export async function findInvestorsWithGroq(idea, apiKey) {
       temperature: 0.1,
     });
 
-    return normalizeInvestors(raw);
+    return normalizeInvestors(raw, { idea });
   } catch (error) {
     if (
       !(error instanceof AnalysisError) ||

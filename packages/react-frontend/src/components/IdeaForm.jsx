@@ -168,7 +168,11 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
       setChecking(false);
 
       if (!review.allowed) {
-        setAiFlags(review.flags);
+        if (review.unavailable) {
+          setFormError(review.message);
+        } else {
+          setAiFlags(review.flags);
+        }
         return;
       }
     }
@@ -215,6 +219,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
     setIsPublic(nextPublic);
     setIsFriendsOnly(visibility === "friends");
     setAiFlags([]);
+    setFormError("");
 
     if (!nextPublic) {
       return;
@@ -227,7 +232,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
     setPreviousDraft(null);
   }
 
-  const showEnhance = !isPublic && (enhancing || enhanceError || enhancement);
+  const showEnhance = enhancing || enhanceError || enhancement;
   const publishReview = reviewForPublish(currentIdea());
   const visibleFlags = publishReview.allowed ? aiFlags : publishReview.flags;
   const publishBlocked = visibleFlags.length > 0;
@@ -345,7 +350,7 @@ function IdeaForm({ ideaToEdit, onSave, onCancel }) {
             onUndo={undoEnhancedVersion}
             applied={Boolean(enhancement?.applied)}
             canUndo={Boolean(previousDraft)}
-            note="Nothing is saved until you add the idea."
+            note="Nothing is saved until you save the idea."
           />
         </div>
       )}

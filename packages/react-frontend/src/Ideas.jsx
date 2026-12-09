@@ -396,7 +396,8 @@ function Ideas() {
         });
 
         if (!review.allowed) {
-          setPublishFlags(review.flags);
+          if (review.unavailable) setError(review.message);
+          else setPublishFlags(review.flags);
           return;
         }
       }
@@ -449,7 +450,8 @@ function Ideas() {
       }
 
       if (!review.allowed) {
-        setPublishFlags(review.flags);
+        if (review.unavailable) setError(review.message);
+        else setPublishFlags(review.flags);
         return;
       }
 

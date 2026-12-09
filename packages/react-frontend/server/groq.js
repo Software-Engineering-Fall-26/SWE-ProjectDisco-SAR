@@ -78,7 +78,7 @@ async function completeGroq({
 }) {
   if (!apiKey) {
     throw new AnalysisError(
-      "Groq is not configured. Add GROQ_API_KEY to the repo-root .env file.",
+      "AI features are unavailable because the server's Groq API key is not configured. Please contact the site administrator.",
     );
   }
 
