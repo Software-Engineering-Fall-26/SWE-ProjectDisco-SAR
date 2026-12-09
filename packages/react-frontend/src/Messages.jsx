@@ -76,6 +76,28 @@ function Messages() {
   const [unreadCounts, setUnreadCounts] = useState({});
   const [deletingConversation, setDeletingConversation] = useState(false);
   const [conversationRefresh, setConversationRefresh] = useState(0);
+  const [openMessageMenu, setOpenMessageMenu] = useState(null);
+  const [reportingMessage, setReportingMessage] = useState(null);
+  const [reportedMessages, setReportedMessages] = useState([]);
+
+  useEffect(() => {
+    if (openMessageMenu === null) return;
+
+    function handleClickOutside(event) {
+      if (
+        !event.target.closest(".message-options-menu") &&
+        !event.target.closest(".message-options-button")
+      ) {
+        setOpenMessageMenu(null);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside);
+    };
+  }, [openMessageMenu]);
 
   async function openCollaborationRequests() {
     setRequestsOpen(true);
@@ -381,6 +403,40 @@ function Messages() {
     });
   }, [messages]);
 
+  async function handleReportMessage(messageId) {
+    if (reportingMessage !== null) return;
+    if (reportedMessages.includes(messageId)) return;
+
+    setReportingMessage(messageId);
+
+    try {
+      const { error } = await supabase.rpc(
+        "report_message",
+        {
+          p_message_id: messageId,
+        }
+      );
+
+      if (error) throw error;
+
+      setReportedMessages((current) => [
+        ...current,
+        messageId,
+      ]);
+
+      setOpenMessageMenu(null);
+
+      window.alert("Message reported successfully.");
+    } catch (err) {
+      console.error("Message report error:", err);
+      window.alert(
+        "Unable to report message. Please try again."
+      );
+    } finally {
+      setReportingMessage(null);
+    }
+  }
+
   async function handleSendMessage(event) {
     event.preventDefault();
 
@@ -652,7 +708,51 @@ function Messages() {
                             }`}
                           >
                             <div className="message-bubble">
+                              <button
+                                type="button"
+                                className="message-options-button"
+                                aria-label="Message options"
+                                aria-expanded={openMessageMenu === message.id}
+                                onClick={() =>
+                                  setOpenMessageMenu((current) =>
+                                    current === message.id ? null : message.id
+                                  )
+                                }
+                              >
+                                <svg
+                                  width="22"
+                                  height="22"
+                                  viewBox="0 0 22 22"
+                                  aria-hidden="true"
+                                >
+                                  <circle cx="11" cy="5" r="1.8" fill="currentColor" />
+                                  <circle cx="11" cy="11" r="1.8" fill="currentColor" />
+                                  <circle cx="11" cy="17" r="1.8" fill="currentColor" />
+                                </svg>
+                              </button>
+
                               <p>{message.content}</p>
+
+                              {openMessageMenu === message.id && (
+                                <div className="message-options-menu">
+                                  <button
+                                    type="button"
+                                    className="report-message-button"
+                                    disabled={
+                                      reportingMessage !== null ||
+                                      reportedMessages.includes(message.id)
+                                    }
+                                    onClick={() => handleReportMessage(message.id)}
+                                  >
+                                    {reportedMessages.includes(message.id)
+                                      ? "Message reported"
+                                      : reportingMessage === message.id
+                                        ? "Reporting..."
+                                        : "Report message"}
+                                  </button>
+                                </div>
+                              )}
+
                               <span className="message-time">
                                 {formatTime(message.created_at)}
                               </span>

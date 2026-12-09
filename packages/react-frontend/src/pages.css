@@ -3426,3 +3426,139 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ========================================
+   MESSAGE REPORTING
+======================================== */
+
+.messages-page .message-bubble {
+  position: relative;
+}
+
+/* Three vertical dots */
+
+.messages-page .message-options-button {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: 0 -4px 0 5px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.messages-page .message-options-button svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.messages-page .message-options-button:hover,
+.messages-page .message-options-button:focus-visible {
+  opacity: 1;
+}
+
+/* Report message popup */
+
+.messages-page .message-options-menu {
+  position: absolute;
+  top: 35px;
+  right: 10px;
+  z-index: 100;
+  min-width: 150px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+/* Report message button */
+
+.messages-page .report-message-button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.messages-page .report-message-button:hover {
+  background: var(--danger-soft);
+}
+
+.messages-page .report-message-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.messages-page .message-bubble .message-text {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  min-width: 48px;
+  padding-right: 36px;
+}
+
+.messages-page .message-bubble .message-options-button {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  transform: none;
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+/* Left-side options for received messages */
+
+.messages-page .message-theirs .message-bubble {
+  padding-left: 18px;
+  padding-right: 15px;
+}
+
+.messages-page .message-theirs .message-bubble .message-text {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.messages-page .message-theirs .message-bubble .message-options-button {
+  left: -3px;
+  right: auto;
+  top: 10px;
+  transform: none;
+}
+
+.messages-page .message-theirs .message-options-menu {
+  left: 10px;
+  right: auto;
+}
