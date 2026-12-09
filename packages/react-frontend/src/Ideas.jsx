@@ -25,6 +25,11 @@ import {
 } from "./services/ideasAPi";
 import PublishFlag from "./components/PublishFlag";
 import { loadInvestorCache, saveInvestorCache } from "./services/investorCache";
+import {
+  loadAnalysisCache,
+  saveAnalysisCache,
+  validAnalysis,
+} from "./services/analysisCache";
 import FollowingFeed from "./components/FollowingFeed";
 import FriendsSharedIdeas from "./components/FriendsSharedIdeas";
 
@@ -193,29 +198,56 @@ function Ideas() {
     }
   }
 
-  async function runAnalysis(idea) {
+  async function runAnalysis(idea, { refresh = false } = {}) {
     setAnalyzingId(idea.id);
     setOpenPanel({ id: idea.id, mode: "analysis" });
     setAnalyses((current) => ({
       ...current,
       [idea.id]: {
+        ...current[idea.id],
         result: current[idea.id]?.result ?? null,
         error: "",
       },
     }));
 
     try {
+      let warning = "";
+      if (!refresh) {
+        try {
+          const cached = await loadAnalysisCache(idea);
+          if (cached) {
+            setAnalyses((current) => ({
+              ...current,
+              [idea.id]: { ...cached, error: "" },
+            }));
+            return;
+          }
+        } catch {
+          warning =
+            "Could not load saved analysis. It may not be available between visits.";
+        }
+      }
       const result = await analyzeIdea(idea);
+      if (!validAnalysis(result))
+        throw new Error("The analysis was incomplete. Please try again.");
+      let savedAt = null;
+      try {
+        savedAt = await saveAnalysisCache(idea, result);
+        warning = "";
+      } catch {
+        warning = "Could not save this analysis for your next visit.";
+      }
 
       setAnalyses((current) => ({
         ...current,
-        [idea.id]: { result, error: "" },
+        [idea.id]: { result, savedAt, outdated: false, error: warning },
       }));
     } catch (analysisError) {
       setAnalyses((current) => ({
         ...current,
         [idea.id]: {
-          result: null,
+          ...current[idea.id],
+          result: current[idea.id]?.result ?? null,
           error: analysisError.message,
         },
       }));
@@ -617,9 +649,11 @@ function Ideas() {
           {showingSelectedAnalysis && (
             <IdeaAnalysis
               analysis={selectedAnalysis?.result}
+              savedAt={selectedAnalysis?.savedAt}
+              outdated={selectedAnalysis?.outdated}
               loading={analyzingId === selectedIdea.id}
               error={selectedAnalysis?.error}
-              onRefresh={() => runAnalysis(selectedIdea)}
+              onRefresh={() => runAnalysis(selectedIdea, { refresh: true })}
             />
           )}
 

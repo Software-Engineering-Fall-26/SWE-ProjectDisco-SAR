@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AuthContext } from "./auth-context";
 import { isSupabaseConfigured, supabase } from "./supabaseClient";
+import { clearProfileCache } from "./services/profileCache";
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(Boolean(supabase));
@@ -21,7 +22,13 @@ export function AuthProvider({ children }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        event === "SIGNED_OUT" ||
+        event === "SIGNED_IN" ||
+        event === "USER_UPDATED"
+      )
+        clearProfileCache();
       setUser(session?.user ?? null);
     });
 
