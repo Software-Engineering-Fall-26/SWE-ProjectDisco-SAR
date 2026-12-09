@@ -15,6 +15,22 @@ function requireSupabase() {
   }
 }
 
+function mapIdeaToRow(idea) {
+  return {
+    title: idea.title,
+    description: idea.description,
+    looking_for: idea.lookingFor,
+    is_public: idea.isPublic,
+    is_friends_only: Boolean(idea.isFriendsOnly),
+  };
+}
+
+function validateIdeaForPublish(idea) {
+  if (idea.isPublic) {
+    assertCanPublish(idea);
+  }
+}
+
 function throwIfError(error) {
   if (error) {
     throw new Error(error.message);
@@ -173,20 +189,11 @@ export async function setIdeaLike(ideaId, shouldLike) {
 
 export async function createIdea(idea) {
   requireSupabase();
-
-  if (idea.isPublic) {
-    assertCanPublish(idea);
-  }
+  validateIdeaForPublish(idea);
 
   const { data, error } = await supabase
     .from("ideas")
-    .insert({
-      title: idea.title,
-      description: idea.description,
-      looking_for: idea.lookingFor,
-      is_public: idea.isPublic,
-      is_friends_only: Boolean(idea.isFriendsOnly),
-    })
+    .insert(mapIdeaToRow(idea))
     .select(IDEA_COLUMNS)
     .single();
 
@@ -196,20 +203,11 @@ export async function createIdea(idea) {
 
 export async function updateIdea(id, idea) {
   requireSupabase();
-
-  if (idea.isPublic) {
-    assertCanPublish(idea);
-  }
+  validateIdeaForPublish(idea);
 
   const { data, error } = await supabase
     .from("ideas")
-    .update({
-      title: idea.title,
-      description: idea.description,
-      looking_for: idea.lookingFor,
-      is_public: idea.isPublic,
-      is_friends_only: Boolean(idea.isFriendsOnly),
-    })
+    .update(mapIdeaToRow(idea))
     .eq("id", id)
     .select(IDEA_COLUMNS)
     .single();
@@ -221,16 +219,17 @@ export async function updateIdea(id, idea) {
 export async function setIdeaVisibility(id, isPublic, idea) {
   requireSupabase();
 
-  if (isPublic) {
-    assertCanPublish({
-      ...idea,
-      isPublic: true,
-    });
-  }
+  validateIdeaForPublish({
+    ...idea,
+    isPublic,
+  });
 
   const { data, error } = await supabase
     .from("ideas")
-    .update({ is_public: isPublic, is_friends_only: false })
+    .update({
+      is_public: isPublic,
+      is_friends_only: false,
+    })
     .eq("id", id)
     .select(IDEA_COLUMNS)
     .single();
