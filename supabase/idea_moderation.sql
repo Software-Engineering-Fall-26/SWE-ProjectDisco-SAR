@@ -1,7 +1,7 @@
--- Report and filter public ideas.
+-- Store reports and filter ideas hidden by moderation.
 -- Run this after supabase/public_idea_board.sql.
 -- If you rerun public_idea_board.sql later, run this file again so the
--- public-read policy still hides reported ideas.
+-- public-read policy still hides ideas explicitly marked hidden.
 
 alter table public.ideas
   add column if not exists moderation_status text not null default 'visible';
@@ -116,10 +116,6 @@ end;
 $$;
 
 drop trigger if exists idea_reports_hide_idea on public.idea_reports;
-create trigger idea_reports_hide_idea
-after insert on public.idea_reports
-for each row
-execute function public.hide_reported_idea();
 
 drop policy if exists "Authenticated users can view public ideas" on public.ideas;
 create policy "Authenticated users can view public ideas"

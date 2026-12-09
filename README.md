@@ -28,6 +28,11 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+For reports that stay visible pending review, run `supabase/report_review_queue.sql`
+after `idea_moderation.sql` and `notifications.sql`. Developers can review rows
+in Supabase's `idea_reports` table, filtered by `review_status = 'pending'`.
+Previously hidden ideas are not automatically restored.
+
 AI features require `GROQ_API_KEY` in the server environment. For local Vite
 development, place it in the repository-root `.env` and restart the dev server.
 For a hosted deployment, configure it in the hosting project's server-side
