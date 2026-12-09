@@ -1225,6 +1225,7 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  width: fit-content;
 }
 
 .visibility-badge,
@@ -3569,4 +3570,16 @@
 .messages-page .message-theirs .message-options-menu {
   left: 10px;
   right: auto;
+}
+
+.friend-avatar {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.friend-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }

@@ -61,13 +61,15 @@ export function showBrowserNotification({ title, body, tag }) {
   };
 }
 
-export function showBrowserMessageNotification(message) {
+export function showBrowserMessageNotification(message, senderName) {
   if (!message?.content) {
     return;
   }
 
   showBrowserNotification({
-    title: "New Disco message",
+    title: senderName
+      ? `New Disco message from ${senderName}`
+      : "New Disco message",
     body: message.content,
     tag: "disco-new-message",
   });

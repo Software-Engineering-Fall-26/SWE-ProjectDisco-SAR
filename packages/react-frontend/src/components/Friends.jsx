@@ -135,8 +135,17 @@ export default function Friends({ onMessage }) {
                   }
                 >
                   <span className="friend-avatar" aria-hidden="true">
-                    {(friend.display_name || "A").charAt(0).toUpperCase()}
+                    {friend.avatar_url ? (
+                      <img
+                        src={friend.avatar_url}
+                        className="friend-avatar-img"
+                        alt=""
+                      />
+                    ) : (
+                      (friend.display_name || "A").charAt(0).toUpperCase()
+                    )}
                   </span>
+
                   <strong>{friend.display_name || "A member"}</strong>
                   <span aria-hidden="true">
                     {selectedId === friend.id ? "−" : "+"}
