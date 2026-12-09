@@ -26,12 +26,14 @@ function AppLayout() {
     let active = true;
     let channels = [];
     let refreshVersion = 0;
+    const readAtOverrides = {};
 
     async function refreshUnreadStatus() {
       const version = ++refreshVersion;
+      const overrides = { ...readAtOverrides };
 
       try {
-        const counts = await fetchUnreadCounts(user.id);
+        const counts = await fetchUnreadCounts(user.id, overrides);
         console.log("Unread counts:", counts);
 
         if (!active || version !== refreshVersion) return;
@@ -46,6 +48,23 @@ function AppLayout() {
       } catch (error) {
         console.error("Unread status error:", error);
       }
+    }
+
+    function handleMessagesRead(event) {
+      const detail = event?.detail || {};
+
+      if (detail.conversationId && detail.readAt) {
+        const current = readAtOverrides[detail.conversationId];
+        if (!current || Date.parse(detail.readAt) >= Date.parse(current)) {
+          readAtOverrides[detail.conversationId] = detail.readAt;
+        }
+      }
+
+      if (typeof detail.hasUnread === "boolean") {
+        setHasUnreadMessages(detail.hasUnread);
+      }
+
+      refreshUnreadStatus();
     }
 
     async function initializeNotifications() {
@@ -73,9 +92,20 @@ function AppLayout() {
                 filter: `conversation_id=eq.${conversationId}`,
               },
               (payload) => {
-                if (payload.new.sender_id !== user.id) {
-                  refreshUnreadStatus();
+                if (payload.new.sender_id === user.id) return;
+
+                const createdAt = Date.parse(payload.new.created_at);
+
+                if (
+                  readAtOverrides[conversationId] &&
+                  Number.isFinite(createdAt)
+                ) {
+                  readAtOverrides[conversationId] = new Date(
+                    createdAt - 1,
+                  ).toISOString();
                 }
+
+                refreshUnreadStatus();
               }
             )
             .subscribe((status) => {
@@ -123,7 +153,7 @@ function AppLayout() {
     // in this browser tab.
     window.addEventListener(
       "disco:messages-read",
-      refreshUnreadStatus
+      handleMessagesRead
     );
 
     // Refresh when returning to the browser tab.
@@ -145,7 +175,7 @@ function AppLayout() {
 
       window.removeEventListener(
         "disco:messages-read",
-        refreshUnreadStatus
+        handleMessagesRead
       );
 
       document.removeEventListener(

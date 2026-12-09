@@ -138,6 +138,29 @@ function Messages() {
 
     const bottomRef = useRef(null);
     const requestRef = useRef(0);
+    const unreadCountsRef = useRef({});
+    const unreadEpochRef = useRef(0);
+
+    function replaceUnreadCounts(nextCounts) {
+        unreadCountsRef.current = nextCounts;
+        setUnreadCounts(nextCounts);
+    }
+
+    function publishReadState(nextCounts, conversationId) {
+        unreadEpochRef.current += 1;
+        replaceUnreadCounts(nextCounts);
+        window.dispatchEvent(
+            new CustomEvent("disco:messages-read", {
+                detail: {
+                    conversationId,
+                    readAt: new Date(Date.now() + 5000).toISOString(),
+                    hasUnread: Object.values(nextCounts).some(
+                        (count) => count > 0,
+                    ),
+                },
+            }),
+        );
+    }
 
     async function markMessagesAsRead(conversationId) {
         if (!user?.id) return;
@@ -145,15 +168,12 @@ function Messages() {
         try {
             await markConversationRead(conversationId);
 
-            // Immediately clear the conversation's unread badge.
-            setUnreadCounts((current) => ({
-                ...current,
-                [conversationId]: 0,
-            }));
-
-            // Tell MyApp.jsx to refresh the blue dot.
-            window.dispatchEvent(
-                new Event("disco:messages-read")
+            publishReadState(
+                {
+                    ...unreadCountsRef.current,
+                    [conversationId]: 0,
+                },
+                conversationId,
             );
         } catch (err) {
             console.error("Failed to mark messages as read:", err);
@@ -219,11 +239,9 @@ function Messages() {
             );
             setSelectedConversation(null);
             setMessages([]);
-            setUnreadCounts((current) => {
-                const { [conversationId]: _removed, ...remaining } = current;
-                return remaining;
-            });
-            window.dispatchEvent(new Event("disco:messages-read"));
+            const remaining = { ...unreadCountsRef.current };
+            delete remaining[conversationId];
+            publishReadState(remaining, conversationId);
         } catch (err) {
             console.error("Unable to delete conversation:", err);
             setError(err.message || "Unable to delete the conversation.");
@@ -391,18 +409,20 @@ function Messages() {
 
     useEffect(() => {
         if (!user?.id) {
-            setUnreadCounts({});
+            replaceUnreadCounts({});
             return;
         }
 
         let active = true;
 
         async function loadUnread() {
+            const epoch = unreadEpochRef.current;
+
             try {
                 const counts = await fetchUnreadCounts(user.id);
 
-                if (active) {
-                    setUnreadCounts(counts);
+                if (active && epoch === unreadEpochRef.current) {
+                    replaceUnreadCounts(counts);
                 }
             } catch (err) {
                 console.error("Unread messages error:", err);
@@ -448,12 +468,14 @@ function Messages() {
         const unsubscribe = subscribeToUnreadMessages(
             conversationIds,
             async () => {
+                const epoch = unreadEpochRef.current;
+
                 try {
                     const counts = await fetchUnreadCounts(user.id);
 
-                    if (!active) return;
+                    if (!active || epoch !== unreadEpochRef.current) return;
 
-                    setUnreadCounts(counts);
+                    replaceUnreadCounts(counts);
                 } catch (err) {
                     console.error(err);
                 }
