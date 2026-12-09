@@ -159,59 +159,156 @@ function Messages() {
 
   const bottomRef = useRef(null);
   const requestRef = useRef(0);
+  const unreadCountsRef = useRef({});
+  const unreadEpochRef = useRef(0);
+
+  const replaceUnreadCounts = useCallback((nextCounts) => {
+    unreadCountsRef.current = nextCounts;
+    setUnreadCounts(nextCounts);
+  }, []);
+
+  const publishReadState = useCallback(
+    (nextCounts, conversationId) => {
+      unreadEpochRef.current += 1;
+      replaceUnreadCounts(nextCounts);
+      window.dispatchEvent(
+        new CustomEvent("disco:messages-read", {
+          detail: {
+            conversationId,
+            readAt: new Date(Date.now() + 5000).toISOString(),
+            hasUnread: Object.values(nextCounts).some((count) => count > 0),
+          },
+        }),
+      );
+    },
+    [replaceUnreadCounts],
+  );
 
   const markMessagesAsRead = useCallback(
     async (conversationId) => {
       if (!user?.id) return;
 
-    const bottomRef = useRef(null);
-    const requestRef = useRef(0);
-    const unreadCountsRef = useRef({});
-    const unreadEpochRef = useRef(0);
+      try {
+        await markConversationRead(conversationId);
 
-    function replaceUnreadCounts(nextCounts) {
-        unreadCountsRef.current = nextCounts;
-        setUnreadCounts(nextCounts);
-    }
-
-    function publishReadState(nextCounts, conversationId) {
-        unreadEpochRef.current += 1;
-        replaceUnreadCounts(nextCounts);
-        window.dispatchEvent(
-            new CustomEvent("disco:messages-read", {
-                detail: {
-                    conversationId,
-                    readAt: new Date(Date.now() + 5000).toISOString(),
-                    hasUnread: Object.values(nextCounts).some(
-                        (count) => count > 0,
-                    ),
-                },
-            }),
+        publishReadState(
+          {
+            ...unreadCountsRef.current,
+            [conversationId]: 0,
+          },
+          conversationId,
         );
-    }
-
-        setUnreadCounts((current) => ({
-          ...current,
-          [conversationId]: 0,
-        }));
-
-        window.dispatchEvent(new Event("disco:messages-read"));
       } catch (err) {
         console.error("Failed to mark messages as read:", err);
       }
     },
-    [user?.id],
+    [user?.id, publishReadState],
   );
 
-            publishReadState(
-                {
-                    ...unreadCountsRef.current,
-                    [conversationId]: 0,
-                },
-                conversationId,
-            );
-        } catch (err) {
-            console.error("Failed to mark messages as read:", err);
+  function getOtherUser(conversation) {
+    return (
+      conversation.members?.find((member) => member.user_id !== user?.id)
+        ?.profile ?? null
+    );
+  }
+
+  function getName(conversation) {
+    return (
+      getOtherUser(conversation)?.display_name ||
+      conversation.title ||
+      "Unknown user"
+    );
+  }
+
+  function formatTime(date) {
+    if (!date) return "";
+
+    return new Date(date).toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+
+  function formatDate(date) {
+    return new Date(date).toLocaleDateString([], {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  }
+
+  async function handleDeleteConversation() {
+    if (!selectedConversation || deletingConversation) return;
+
+    const name = getName(selectedConversation);
+    const confirmed = window.confirm(
+      `Remove this conversation with ${name} from your inbox? This does not delete it for the other participant.`,
+    );
+
+    if (!confirmed) return;
+
+    const conversationId = selectedConversation.id;
+    setDeletingConversation(true);
+    setError("");
+
+    try {
+      await deleteConversationForCurrentUser(conversationId);
+      setConversations((current) =>
+        current.filter((conversation) => conversation.id !== conversationId),
+      );
+      setSelectedConversation(null);
+      setMessages([]);
+      const remaining = { ...unreadCountsRef.current };
+      delete remaining[conversationId];
+      publishReadState(remaining, conversationId);
+    } catch (err) {
+      console.error("Unable to delete conversation:", err);
+      setError(err.message || "Unable to delete the conversation.");
+    } finally {
+      setDeletingConversation(false);
+    }
+  }
+
+  async function openFriendConversation(friend) {
+    const { data: conversationId, error: conversationError } =
+      await supabase.rpc("open_friend_conversation", {
+        p_friend_id: friend.user_id,
+      });
+    if (conversationError) throw conversationError;
+    const updated = await fetchConversations(user.id);
+    const conversation = updated.find((item) => item.id === conversationId);
+    if (!conversation) throw new Error("Unable to open this conversation.");
+    // A private friend's profile may not be visible through the profiles policy.
+    conversation.members = conversation.members.map((member) =>
+      member.user_id === friend.user_id && !member.profile
+        ? { ...member, profile: { display_name: friend.display_name } }
+        : member,
+    );
+    setConversations(updated);
+    setSelectedConversation(conversation);
+    setNewMessage("");
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadConversations() {
+      if (!user?.id) {
+        setConversations([]);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError("");
+
+      try {
+        const data = await fetchConversations(user.id);
+        if (!cancelled) setConversations(data || []);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) {
+          setError("Unable to load conversations.");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -316,29 +413,12 @@ function Messages() {
     };
   }, [selectedConversation?.id, user?.id, markMessagesAsRead]);
 
-        if (!confirmed) return;
-
-        const conversationId = selectedConversation.id;
-        setDeletingConversation(true);
-        setError("");
-
-        try {
-            await deleteConversationForCurrentUser(conversationId);
-            setConversations((current) =>
-                current.filter((conversation) => conversation.id !== conversationId),
-            );
-            setSelectedConversation(null);
-            setMessages([]);
-            const remaining = { ...unreadCountsRef.current };
-            delete remaining[conversationId];
-            publishReadState(remaining, conversationId);
-        } catch (err) {
-            console.error("Unable to delete conversation:", err);
-            setError(err.message || "Unable to delete the conversation.");
-        } finally {
-            setDeletingConversation(false);
-        }
-    }
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "end",
+    });
+  }, [messages]);
 
   async function handleReportMessage(messageId) {
     if (reportingMessage !== null) return;
@@ -377,43 +457,49 @@ function Messages() {
 
     const conversationId = selectedConversation.id;
 
-    useEffect(() => {
-        if (!user?.id) {
-            replaceUnreadCounts({});
-            return;
-        }
+    setSending(true);
+    setError("");
 
     try {
       const message = await sendMessage(conversationId, user.id, content);
 
-        async function loadUnread() {
-            const epoch = unreadEpochRef.current;
+      if (message) {
+        setMessages((current) =>
+          current.some((m) => m.id === message.id)
+            ? current
+            : [...current, message],
+        );
+      }
 
-            try {
-                const counts = await fetchUnreadCounts(user.id);
+      setNewMessage("");
+    } catch (err) {
+      console.error(err);
+      setError("Could not send your message.");
+    } finally {
+      setSending(false);
+    }
+  }
 
-                if (active && epoch === unreadEpochRef.current) {
-                    replaceUnreadCounts(counts);
-                }
-            } catch (err) {
-                console.error("Unread messages error:", err);
-            }
-        }
+  const filteredConversations = conversations.filter((conversation) =>
+    getName(conversation).toLowerCase().includes(search.toLowerCase()),
+  );
 
   useEffect(() => {
     if (!user?.id) {
-      setUnreadCounts({});
+      replaceUnreadCounts({});
       return;
     }
 
     let active = true;
 
     async function loadUnread() {
+      const epoch = unreadEpochRef.current;
+
       try {
         const counts = await fetchUnreadCounts(user.id);
 
-        if (active) {
-          setUnreadCounts(counts);
+        if (active && epoch === unreadEpochRef.current) {
+          replaceUnreadCounts(counts);
         }
       } catch (err) {
         console.error("Unread messages error:", err);
@@ -425,7 +511,7 @@ function Messages() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, replaceUnreadCounts]);
 
   useEffect(() => {
     if (!user?.id || !selectedConversation?.id || loadingMessages) {
@@ -442,28 +528,25 @@ function Messages() {
 
     const conversationIds = conversations.map((c) => c.id);
 
-        const unsubscribe = subscribeToUnreadMessages(
-            conversationIds,
-            async () => {
-                const epoch = unreadEpochRef.current;
+    const unsubscribe = subscribeToUnreadMessages(conversationIds, async () => {
+      const epoch = unreadEpochRef.current;
 
-                try {
-                    const counts = await fetchUnreadCounts(user.id);
+      try {
+        const counts = await fetchUnreadCounts(user.id);
 
-                    if (!active || epoch !== unreadEpochRef.current) return;
+        if (!active || epoch !== unreadEpochRef.current) return;
 
-                    replaceUnreadCounts(counts);
-                } catch (err) {
-                    console.error(err);
-                }
-            }
-        );
+        replaceUnreadCounts(counts);
+      } catch (err) {
+        console.error(err);
+      }
+    });
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [user?.id, conversations]);
+  }, [user?.id, conversations, replaceUnreadCounts]);
 
   if (!user) {
     return <p>Please log in to view messages.</p>;

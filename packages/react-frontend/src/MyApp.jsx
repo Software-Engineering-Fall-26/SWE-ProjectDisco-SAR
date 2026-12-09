@@ -173,7 +173,8 @@ function AppLayout() {
                 }
 
                 refreshUnreadStatus();
-              }
+                showBrowserMessageNotification(payload.new);
+              },
             )
             .subscribe((status) => {
               if (status === "SUBSCRIBED") {
@@ -218,10 +219,7 @@ function AppLayout() {
 
     // Immediately refresh when the user reads messages
     // in this browser tab.
-    window.addEventListener(
-      "disco:messages-read",
-      handleMessagesRead
-    );
+    window.addEventListener("disco:messages-read", handleMessagesRead);
 
     // Refresh when returning to the browser tab.
     function handleVisibilityChange() {
@@ -237,10 +235,7 @@ function AppLayout() {
     return () => {
       active = false;
 
-      window.removeEventListener(
-        "disco:messages-read",
-        handleMessagesRead
-      );
+      window.removeEventListener("disco:messages-read", handleMessagesRead);
 
       document.removeEventListener("visibilitychange", handleVisibilityChange);
 
