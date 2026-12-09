@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
 import "./pages.css";
@@ -160,24 +160,22 @@ function Messages() {
   const bottomRef = useRef(null);
   const requestRef = useRef(0);
 
-  async function markMessagesAsRead(conversationId) {
+  const markMessagesAsRead = useCallback(async (conversationId) => {
     if (!user?.id) return;
 
     try {
       await markConversationRead(conversationId);
 
-      // Immediately clear the conversation's unread badge.
       setUnreadCounts((current) => ({
         ...current,
         [conversationId]: 0,
       }));
 
-      // Tell MyApp.jsx to refresh the blue dot.
       window.dispatchEvent(new Event("disco:messages-read"));
     } catch (err) {
       console.error("Failed to mark messages as read:", err);
     }
-  }
+  }, [user?.id]);
 
   function getOtherUser(conversation) {
     return (
@@ -186,11 +184,6 @@ function Messages() {
     );
   }
 
-  useEffect(() => {
-    if (conversations.length > 0) {
-      console.log("OTHER USER PROFILE:", getOtherUser(conversations[0]));
-    }
-  }, [conversations]);
 
   function getName(conversation) {
     return (
@@ -394,7 +387,7 @@ function Messages() {
       active = false;
       unsubscribe();
     };
-  }, [selectedConversation?.id]);
+  }, [selectedConversation?.id, user?.id, markMessagesAsRead]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
@@ -508,7 +501,12 @@ function Messages() {
     }
 
     markMessagesAsRead(selectedConversation.id);
-  }, [selectedConversation?.id, user?.id, loadingMessages]);
+  }, [
+    selectedConversation?.id,
+    user?.id,
+    loadingMessages,
+    markMessagesAsRead,
+  ]);
 
   useEffect(() => {
     if (!user?.id || !conversations.length) return;
