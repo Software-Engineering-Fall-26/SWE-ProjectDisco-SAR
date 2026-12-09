@@ -163,8 +163,6 @@ function Messages() {
   const unreadCountsRef = useRef({});
   const unreadEpochRef = useRef(0);
 
-
-
   const replaceUnreadCounts = useCallback((nextCounts) => {
     unreadCountsRef.current = nextCounts;
     setUnreadCounts(nextCounts);
@@ -465,17 +463,13 @@ function Messages() {
     messageInputRef.current?.focus();
 
     try {
-      const message = await sendMessage(
-        conversationId,
-        user.id,
-        content
-      );
+      const message = await sendMessage(conversationId, user.id, content);
 
       if (message) {
         setMessages((current) =>
           current.some((m) => m.id === message.id)
             ? current
-            : [...current, message]
+            : [...current, message],
         );
       }
 
