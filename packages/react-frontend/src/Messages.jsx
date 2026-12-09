@@ -158,9 +158,12 @@ function Messages() {
   }
 
   const bottomRef = useRef(null);
+  const messageInputRef = useRef(null);
   const requestRef = useRef(0);
   const unreadCountsRef = useRef({});
   const unreadEpochRef = useRef(0);
+
+
 
   const replaceUnreadCounts = useCallback((nextCounts) => {
     unreadCountsRef.current = nextCounts;
@@ -459,15 +462,20 @@ function Messages() {
 
     setSending(true);
     setError("");
+    messageInputRef.current?.focus();
 
     try {
-      const message = await sendMessage(conversationId, user.id, content);
+      const message = await sendMessage(
+        conversationId,
+        user.id,
+        content
+      );
 
       if (message) {
         setMessages((current) =>
           current.some((m) => m.id === message.id)
             ? current
-            : [...current, message],
+            : [...current, message]
         );
       }
 
@@ -804,12 +812,13 @@ function Messages() {
 
                 <form className="message-composer" onSubmit={handleSendMessage}>
                   <input
+                    ref={messageInputRef}
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Write a message..."
-                    aria-label="Write a message"
-                    disabled={sending}
+                    aria-label="Write a message..."
+                    readOnly={sending}
                   />
 
                   <button
