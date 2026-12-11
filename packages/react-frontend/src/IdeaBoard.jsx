@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -96,6 +95,11 @@ function IdeaBoard() {
 
   function openIdea(idea) {
     setReporting(false);
+    setRequestStatus(null);
+    setAlreadyCollaborating(false);
+    const needsCheck = Boolean(user?.id && idea.user_id !== user.id);
+    setRequestStatusLoading(needsCheck);
+    setCheckingCollaboration(needsCheck);
     setSelectedIdea(idea);
   }
 
@@ -216,22 +220,12 @@ function IdeaBoard() {
   }
 
   useEffect(() => {
-    if (!selectedIdea?.id || !user?.id) {
-      setRequestStatus(null);
+    if (!selectedIdea?.id || !user?.id || selectedIdea.user_id === user.id)
       return;
-    }
-
-    if (selectedIdea.user_id === user.id) {
-      setRequestStatus(null);
-      return;
-    }
 
     let cancelled = false;
 
     async function loadRequestStatus() {
-      setRequestStatusLoading(true);
-      setRequestStatus(null);
-
       try {
         const request = await fetchMyCollaborationRequest(selectedIdea.id);
 
@@ -256,17 +250,12 @@ function IdeaBoard() {
 
   useEffect(() => {
     if (!selectedIdea?.id || !user?.id || selectedIdea.user_id === user.id) {
-      setAlreadyCollaborating(false);
-      setCheckingCollaboration(false);
       return;
     }
 
     let cancelled = false;
 
     async function checkConversation() {
-      setAlreadyCollaborating(false);
-      setCheckingCollaboration(true);
-
       try {
         const exists = await alreadyHasConversation(selectedIdea.user_id);
 

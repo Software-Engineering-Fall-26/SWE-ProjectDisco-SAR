@@ -1,5 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
@@ -19,7 +17,7 @@ import {
 } from "./services/collaborationAPI";
 
 function ConversationAvatar({ name, avatarPath }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedAvatarPath, setFailedAvatarPath] = useState(null);
 
   const avatarUrl = avatarPath
     ? avatarPath.startsWith("http")
@@ -27,17 +25,13 @@ function ConversationAvatar({ name, avatarPath }) {
       : supabase.storage.from("avatars").getPublicUrl(avatarPath).data.publicUrl
     : null;
 
-  useEffect(() => {
-    setImageFailed(false);
-  }, [avatarPath]);
-
   return (
     <div className="conversation-avatar">
-      {avatarUrl && !imageFailed ? (
+      {avatarUrl && failedAvatarPath !== avatarPath ? (
         <img
           src={avatarUrl}
           alt={`${name}'s profile`}
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedAvatarPath(avatarPath)}
           style={{
             width: "100%",
             height: "100%",
@@ -404,10 +398,7 @@ function Messages() {
   );
 
   useEffect(() => {
-    if (!user?.id) {
-      replaceUnreadCounts({});
-      return;
-    }
+    if (!user?.id) return;
 
     let active = true;
 

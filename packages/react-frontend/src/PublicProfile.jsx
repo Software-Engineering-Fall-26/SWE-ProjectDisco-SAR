@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import FollowButton from "./components/FollowButton";
+import { safeLinkedInUrl } from "./services/safeUrl";
 
 import {
   fetchPublicLinkedInAccount,
@@ -28,6 +29,7 @@ function PublicProfile() {
     async function loadMember() {
       setLoading(true);
       setError("");
+      setLinkedInAccount(null);
 
       try {
         const loadedMember = await fetchPublicMember(userId);
@@ -94,6 +96,7 @@ function PublicProfile() {
   const username = ideas[0]?.author_username?.trim();
   const displayName =
     profile.display_name?.trim() || username || "Disco member";
+  const linkedInUrl = safeLinkedInUrl(linkedInAccount?.profile_url);
 
   return (
     <div className="public-profile-page">
@@ -146,9 +149,9 @@ function PublicProfile() {
             {linkedInAccount.display_name && (
               <>
                 {" as "}
-                {linkedInAccount.profile_url ? (
+                {linkedInUrl ? (
                   <a
-                    href={linkedInAccount.profile_url}
+                    href={linkedInUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="linkedin-profile-link"

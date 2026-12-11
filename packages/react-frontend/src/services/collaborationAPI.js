@@ -102,18 +102,6 @@ export async function respondToCollaborationRequest(requestId, accept) {
   return data;
 }
 
-export async function resendCollaborationRequest(ideaId) {
-  const { data, error } = await supabase.rpc("resend_collaboration_request", {
-    p_idea_id: ideaId,
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data;
-}
-
 export async function fetchMyCollaborationRequest(ideaId) {
   const {
     data: { user },

@@ -524,7 +524,7 @@ function Profile() {
           </div>
         </section>
 
-        <ConnectedAccounts user={user} />
+        <ConnectedAccounts key={user?.id} user={user} />
 
         {error && <p className="error-message">{error}</p>}
         {message && <p className="info-message">{message}</p>}

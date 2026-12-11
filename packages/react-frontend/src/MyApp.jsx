@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
 import { Routes, Route, NavLink, Outlet, Navigate } from "react-router-dom";
 
 import { useAuth } from "./useAuth";
@@ -25,10 +24,7 @@ function AppLayout() {
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
 
   useEffect(() => {
-    if (!user?.id) {
-      setHasUnreadNotifications(false);
-      return undefined;
-    }
+    if (!user?.id) return undefined;
 
     let active = true;
     let refreshVersion = 0;
@@ -97,10 +93,7 @@ function AppLayout() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!user?.id) {
-      setHasUnreadMessages(false);
-      return;
-    }
+    if (!user?.id) return;
 
     let active = true;
     let channels = [];
@@ -323,7 +316,7 @@ function ProtectedRoute() {
     return <Navigate to="/login" replace />;
   }
 
-  return <AppLayout />;
+  return <AppLayout key={user.id} />;
 }
 
 function MyApp() {
