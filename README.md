@@ -100,6 +100,7 @@ A general-purpose website where users can share and organize their ideas, compar
 
 ## UI Prototype
 Below is our Figma link to the UI prototype from the beginning stages of our project:
+
 [Clickable Figma UI](https://www.figma.com/make/49bp3RG7xZNdhFNw7epGfM/Clickable-Prototype-and-Class-Diagram?code-node-id=0-6&p=f&t=uMAq8tEPzyNM5FxW-0&fullscreen=1)
 
 ## Architecture Documents
