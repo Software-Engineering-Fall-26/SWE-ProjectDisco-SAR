@@ -113,5 +113,6 @@ Below is our SRD Document link:
 **NOTE**: The SRD.docx included in the repository is inaccurate and this link is the path to the updated, accurate SRD. Any information on the SRD should be found in this link and _not_ in the SRD.docx file.  
 
 ## Development Environment Setup
+Our Contributing information can be found here in the [CONTRIBUTING.md](CONTRIBUTING.md) file. 
 
 ## Class (Data Models) Diagram
