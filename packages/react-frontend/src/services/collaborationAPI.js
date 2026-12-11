@@ -71,8 +71,6 @@ export async function fetchIncomingCollaborationRequests(userId) {
   if (profilesResult.error) {
     throw new Error(profilesResult.error.message);
   }
-  console.log("Requester IDs:", requesterIds);
-  console.log("Profiles returned:", profilesResult.data);
 
   return requests.map((request) => ({
     ...request,
