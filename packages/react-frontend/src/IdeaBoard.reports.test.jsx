@@ -1,9 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import IdeaBoard from "./IdeaBoard";
 import { reportPublicIdea } from "./services/reportsApi";
+import { alreadyHasConversation } from "./services/collaborationAPI";
 
 vi.mock("./useAuth", () => ({ useAuth: () => ({ user: { id: "viewer" } }) }));
 vi.mock("./services/ideasAPi", () => ({
@@ -54,4 +55,40 @@ it("submits a report for review while keeping the idea visible", async () => {
   expect(
     screen.getByRole("button", { name: /A public idea/ }),
   ).toBeInTheDocument();
+});
+
+it("ignores an old collaboration check when an idea is reopened", async () => {
+  let resolveOldCheck;
+  alreadyHasConversation
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOldCheck = resolve;
+        }),
+    )
+    .mockResolvedValueOnce(false);
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter>
+      <IdeaBoard />
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: /A public idea/ }),
+  );
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Close idea details",
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: /A public idea/ }));
+  expect(
+    await within(screen.getByRole("dialog")).findByRole("button", {
+      name: /Request to collaborate/,
+    }),
+  ).toBeEnabled();
+  await act(async () => resolveOldCheck(true));
+  expect(
+    within(screen.getByRole("dialog")).queryByText(/Already collaborating/),
+  ).not.toBeInTheDocument();
 });

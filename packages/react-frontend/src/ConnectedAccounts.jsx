@@ -1,5 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect -- Existing effects reset state when their external context changes. */
-
 import { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
 
@@ -7,23 +5,26 @@ export default function ConnectedAccounts({ user }) {
   const [linkedin, setLinkedin] = useState(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState(() => {
+    const status = new URLSearchParams(window.location.search).get("linkedin");
+    if (status === "already-linked")
+      return "This LinkedIn account is linked to another user.";
+    return status === "error" ? "Could not connect LinkedIn." : "";
+  });
+  const [message, setMessage] = useState(() => {
+    const status = new URLSearchParams(window.location.search).get("linkedin");
+    if (status === "success") return "LinkedIn connected successfully.";
+    return status === "cancelled" ? "LinkedIn connection cancelled." : "";
+  });
   const [profileUrl, setProfileUrl] = useState("");
   const [savingUrl, setSavingUrl] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      setLinkedin(null);
-      setLoading(false);
-      return;
-    }
+    if (!user) return;
 
     let active = true;
 
     async function loadConnection() {
-      setLoading(true);
-
       const { data, error } = await supabase
         .from("social_accounts")
         .select("provider_user_id, display_name, connected_at, profile_url")
@@ -41,18 +42,6 @@ export default function ConnectedAccounts({ user }) {
       }
 
       setLoading(false);
-    }
-
-    const status = new URLSearchParams(window.location.search).get("linkedin");
-
-    if (status === "success") {
-      setMessage("LinkedIn connected successfully.");
-    } else if (status === "cancelled") {
-      setMessage("LinkedIn connection cancelled.");
-    } else if (status === "already-linked") {
-      setError("This LinkedIn account is linked to another user.");
-    } else if (status === "error") {
-      setError("Could not connect LinkedIn.");
     }
 
     loadConnection();

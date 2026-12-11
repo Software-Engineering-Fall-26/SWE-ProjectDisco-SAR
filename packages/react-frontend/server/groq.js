@@ -46,9 +46,7 @@ function extractJson(text) {
   }
 }
 
-function groqFailure(response, payload) {
-  const message = payload?.error?.message || "";
-
+function groqFailure(response) {
   if (response.status === 401) {
     return new AnalysisError("Groq rejected the API key.", 502);
   }
@@ -60,10 +58,7 @@ function groqFailure(response, payload) {
     );
   }
 
-  return new AnalysisError(
-    message ? `Groq could not do that. ${message}` : "Groq could not do that.",
-    502,
-  );
+  return new AnalysisError("Groq could not do that. Try again later.", 502);
 }
 
 async function completeGroq({
@@ -128,7 +123,7 @@ async function completeGroq({
   const payload = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw groqFailure(response, payload);
+    throw groqFailure(response);
   }
 
   const message = payload?.choices?.[0]?.message;

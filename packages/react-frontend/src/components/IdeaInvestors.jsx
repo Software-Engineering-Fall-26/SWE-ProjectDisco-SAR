@@ -1,23 +1,7 @@
-function safeHref(url) {
-  try {
-    const parsed = new URL(url);
-
-    if (
-      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-      !parsed.username &&
-      !parsed.password
-    ) {
-      return parsed.href;
-    }
-  } catch {
-    return "";
-  }
-
-  return "";
-}
+import { safeHttpUrl } from "../services/safeUrl";
 
 function PublicLink({ href, children }) {
-  const url = safeHref(href);
+  const url = safeHttpUrl(href);
 
   if (!url) {
     return null;

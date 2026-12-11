@@ -5,6 +5,7 @@ import {
   handleScreenRequest,
 } from "./handleAnalyzeRequest.js";
 import { AnalysisError } from "./groq.js";
+import { apiError } from "./apiHandler.js";
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -86,10 +87,11 @@ function attachAnalyzeRoute(middlewares, env) {
 
       sendJson(res, 200, result);
     } catch (error) {
-      const status = error.status || 500;
-      sendJson(res, status, {
-        error: error.message || "Could not complete that request.",
-      });
+      const { status, message } = apiError(
+        error,
+        "Could not complete that request.",
+      );
+      sendJson(res, status, { error: message });
     }
   });
 }
