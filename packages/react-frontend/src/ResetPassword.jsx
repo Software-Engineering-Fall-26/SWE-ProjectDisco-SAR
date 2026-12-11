@@ -5,6 +5,7 @@ import { formatAuthError } from "./authMessages";
 import AuthFrame from "./components/AuthFrame";
 import { useAuth } from "./useAuth";
 import "./pages.css";
+import { MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENT } from "./passwordPolicy";
 
 function ResetPassword() {
   const { user, loading, updatePassword } = useAuth();
@@ -74,9 +75,10 @@ function ResetPassword() {
           onChange={(event) => setPassword(event.target.value)}
           className="login-input"
           autoComplete="new-password"
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           required
         />
+        <span className="field-hint">{PASSWORD_REQUIREMENT}</span>
 
         <label htmlFor="confirmPassword">Confirm password</label>
         <input
@@ -87,7 +89,7 @@ function ResetPassword() {
           onChange={(event) => setConfirmPassword(event.target.value)}
           className="login-input"
           autoComplete="new-password"
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           required
         />
 

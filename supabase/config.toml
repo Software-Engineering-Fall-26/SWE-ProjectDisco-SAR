@@ -1,4 +1,8 @@
 
+[auth]
+# Applies to locally managed Supabase Auth; configure the hosted project separately.
+minimum_password_length = 12
+
 [functions.linkedin-start]
 enabled = true
 verify_jwt = false

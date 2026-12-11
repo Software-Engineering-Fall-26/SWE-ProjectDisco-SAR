@@ -6,6 +6,7 @@ import AuthFrame from "./components/AuthFrame";
 import { useAuth } from "./useAuth";
 import "./pages.css";
 import GoogleLoginButton from "./GoogleLoginButton";
+import { MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENT } from "./passwordPolicy";
 
 function Login() {
   const { user, loading, signIn, signUp, requestPasswordReset } = useAuth();
@@ -156,9 +157,12 @@ function Login() {
               autoComplete={
                 mode === "signup" ? "new-password" : "current-password"
               }
-              minLength={6}
+              minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : undefined}
               required
             />
+            {mode === "signup" && (
+              <span className="field-hint">{PASSWORD_REQUIREMENT}</span>
+            )}
           </>
         )}
 
