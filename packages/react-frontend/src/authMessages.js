@@ -43,7 +43,7 @@ export function formatAuthError(error, mode) {
     code === "weak_password" ||
     (/password/i.test(code || "") && /weak|least/i.test(message))
   ) {
-    return "Choose a stronger password. Use at least 6 characters.";
+    return "Choose a stronger password. Use at least 12 characters.";
   }
 
   return message;

@@ -28,6 +28,15 @@ pages.css: Contains styling for the login page, sidebar, ideas form, ideas table
 
 ## Automated testing
 
+Authentication uses tab-scoped session storage and signs the tab out after one
+hour. Browser session restoration can retain tab storage; closing a tab does not
+guarantee immediate server-side token revocation. In the Supabase dashboard,
+configure the minimum password length to 12 under Auth password security so it
+also applies outside the app. On supported plans, configure a one-hour time-boxed
+session in Auth session settings to enforce a server-side session limit. Access
+tokens can remain valid until expiry. Google sign-in and password recovery must be
+tested with the project's configured redirect URLs.
+
 For persistent idea analysis, run `supabase/analysis_cache.sql` after `schema.sql`.
 Analysis is saved per idea and accessible only to its owner.
 
