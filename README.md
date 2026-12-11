@@ -93,12 +93,18 @@ Run browser UI tests with:
 npm run test:ui
 ```
 
-## Final Deliverables
+# Final Deliverables
 
-# Project Vision
+## Project Vision
 A general-purpose website where users can share and organize their ideas, compare them with existing public ideas, receive novelty ratings, and find collaborators. _Has this idea been done before? Who wants to help me with my idea? How can I organize and track my ideas?_ These are all problems we aim to solve. 
 
-# UI Prototype
+## UI Prototype
 Below is our Figma link to the UI prototype from the beginning stages of our project:
 
-# Architecture Documents
+## Architecture Documents
+
+## Final SRD Document
+
+## Development Environment Setup
+
+## Class (Data Models) Diagram
