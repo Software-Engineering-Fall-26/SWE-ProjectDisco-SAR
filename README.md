@@ -106,6 +106,11 @@ Below is our Figma link to the UI prototype from the beginning stages of our pro
 ## Architecture Documents
 
 ## Final SRD Document
+Below is our SRD Document link:
+
+[SRD](https://docs.google.com/document/d/1Df4Re54w3xq2j8Gf5KMSonTuoewKuoClnR8O9ZVrB1g/edit?usp=sharing)
+
+**NOTE**: The SRD.docx included in the repository is inaccurate and this link is the path to the updated, accurate SRD. Any information on the SRD should be found in this link and _not_ in the SRD.docx file.  
 
 ## Development Environment Setup
 
