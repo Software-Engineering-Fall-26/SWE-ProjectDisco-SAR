@@ -113,13 +113,10 @@ function AppLayout() {
 
       try {
         const counts = await fetchUnreadCounts(user.id, overrides);
-        console.log("Unread counts:", counts);
 
         if (!active || version !== refreshVersion) return;
 
         const hasUnread = Object.values(counts).some((count) => count > 0);
-
-        console.log("Setting blue dot visibility to:", hasUnread);
 
         setHasUnreadMessages(hasUnread);
       } catch (error) {
@@ -207,14 +204,9 @@ function AppLayout() {
               table: "conversation_members",
               filter: `user_id=eq.${user.id}`,
             },
-            (payload) => {
-              console.log("Read status updated:", payload);
-              refreshUnreadStatus();
-            },
+            () => refreshUnreadStatus(),
           )
           .subscribe((status) => {
-            console.log("Read channel status:", status);
-
             if (status === "SUBSCRIBED") {
               refreshUnreadStatus();
             }

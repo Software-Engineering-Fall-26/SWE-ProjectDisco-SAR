@@ -5,7 +5,6 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const clientId = Deno.env.get("LINKEDIN_CLIENT_ID")!;
 const redirectUri = Deno.env.get("LINKEDIN_REDIRECT_URI")!;
-const frontendUrl = Deno.env.get("FRONTEND_URL")!;
 
 const admin = createClient(supabaseUrl, serviceKey);
 

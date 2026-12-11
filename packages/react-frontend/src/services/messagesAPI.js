@@ -1,9 +1,6 @@
 import { supabase } from "../supabaseClient";
 
-export async function fetchConversations(userId) {
-  if (!userId) return [];
-
-  // 1. Find conversations this user belongs to.
+async function fetchVisibleMemberships(userId) {
   const { data: myMemberships, error: membershipError } = await supabase
     .from("conversation_members")
     .select("conversation_id, history_cleared_at")
@@ -11,14 +8,10 @@ export async function fetchConversations(userId) {
     .is("deleted_at", null);
 
   if (membershipError) throw membershipError;
+  return myMemberships ?? [];
+}
 
-  const conversationIds = [
-    ...new Set(myMemberships.map((row) => row.conversation_id)),
-  ];
-
-  if (conversationIds.length === 0) return [];
-
-  // 2. Fetch those conversations.
+async function fetchConversationRecords(conversationIds) {
   const { data: conversations, error: conversationError } = await supabase
     .from("conversations")
     .select("*")
@@ -26,44 +19,82 @@ export async function fetchConversations(userId) {
     .order("created_at", { ascending: false });
 
   if (conversationError) throw conversationError;
+  return conversations ?? [];
+}
 
-  // 3. Fetch the participants in those conversations.
+async function fetchConversationMembers(conversationIds) {
   const { data: memberships, error: membersError } = await supabase
     .from("conversation_members")
     .select("conversation_id, user_id, joined_at")
     .in("conversation_id", conversationIds);
 
   if (membersError) throw membersError;
+  return memberships ?? [];
+}
 
-  const userIds = [...new Set(memberships.map((member) => member.user_id))];
+async function fetchMemberProfiles(userIds) {
+  if (!userIds.length) return [];
+  const { data, error: profilesError } = await supabase
+    .from("profiles")
+    .select("id, display_name, avatar_path")
+    .in("id", userIds);
 
-  // 4. Fetch the participants' profile information.
-  let profiles = [];
+  if (profilesError) throw profilesError;
+  return data ?? [];
+}
 
-  if (userIds.length > 0) {
-    const { data, error: profilesError } = await supabase
-      .from("profiles")
-      .select("id, display_name, avatar_path")
-      .in("id", userIds);
-
-    if (profilesError) throw profilesError;
-    profiles = data;
+export function assembleConversations(
+  conversations,
+  memberships,
+  profiles,
+  myMemberships,
+) {
+  // Index once so large inboxes do not repeatedly scan all members and profiles.
+  const profilesById = new Map(
+    profiles.map((profile) => [profile.id, profile]),
+  );
+  const membersByConversation = new Map();
+  for (const member of memberships) {
+    const group = membersByConversation.get(member.conversation_id) ?? [];
+    group.push({
+      ...member,
+      profile: profilesById.get(member.user_id) ?? null,
+    });
+    membersByConversation.set(member.conversation_id, group);
   }
+  const membershipsByConversation = new Map(
+    myMemberships.map((member) => [member.conversation_id, member]),
+  );
 
-  // 5. Return conversations with their participants attached.
   return conversations.map((conversation) => ({
     ...conversation,
     historyClearedAt:
-      myMemberships.find((member) => member.conversation_id === conversation.id)
-        ?.history_cleared_at ?? null,
-    members: memberships
-      .filter((member) => member.conversation_id === conversation.id)
-      .map((member) => ({
-        ...member,
-        profile:
-          profiles.find((profile) => profile.id === member.user_id) ?? null,
-      })),
+      membershipsByConversation.get(conversation.id)?.history_cleared_at ??
+      null,
+    members: membersByConversation.get(conversation.id) ?? [],
   }));
+}
+
+export async function fetchConversations(userId) {
+  if (!userId) return [];
+  const myMemberships = await fetchVisibleMemberships(userId);
+  const conversationIds = [
+    ...new Set(myMemberships.map((row) => row.conversation_id)),
+  ];
+  if (!conversationIds.length) return [];
+  const [conversations, memberships] = await Promise.all([
+    fetchConversationRecords(conversationIds),
+    fetchConversationMembers(conversationIds),
+  ]);
+  const profiles = await fetchMemberProfiles([
+    ...new Set(memberships.map((member) => member.user_id)),
+  ]);
+  return assembleConversations(
+    conversations,
+    memberships,
+    profiles,
+    myMemberships,
+  );
 }
 
 export async function fetchMessages(conversationId, historyClearedAt = null) {

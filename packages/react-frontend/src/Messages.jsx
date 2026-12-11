@@ -5,11 +5,9 @@ import { useAuth } from "./useAuth";
 import { supabase } from "./supabaseClient";
 import "./pages.css";
 import Friends from "./components/Friends";
+import { useConversationMessages } from "./hooks/useConversationMessages";
 import {
   fetchConversations,
-  fetchMessages,
-  sendMessage,
-  subscribeToMessages,
   fetchUnreadCounts,
   markConversationRead,
   subscribeToUnreadMessages,
@@ -65,11 +63,8 @@ function Messages() {
   const [processingRequestId, setProcessingRequestId] = useState(null);
 
   const [conversations, setConversations] = useState([]);
-  const [messages, setMessages] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadingMessages, setLoadingMessages] = useState(false);
-  const [sending, setSending] = useState(false);
   const [newMessage, setNewMessage] = useState("");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -159,7 +154,6 @@ function Messages() {
 
   const bottomRef = useRef(null);
   const messageInputRef = useRef(null);
-  const requestRef = useRef(0);
   const unreadCountsRef = useRef({});
   const unreadEpochRef = useRef(0);
 
@@ -205,6 +199,14 @@ function Messages() {
     },
     [user?.id, publishReadState],
   );
+
+  const { messages, loadingMessages, messageError, sending, send } =
+    useConversationMessages({
+      conversationId: selectedConversation?.id,
+      historyClearedAt: selectedConversation?.historyClearedAt,
+      userId: user?.id,
+      onIncoming: markMessagesAsRead,
+    });
 
   function getOtherUser(conversation) {
     return (
@@ -258,7 +260,6 @@ function Messages() {
         current.filter((conversation) => conversation.id !== conversationId),
       );
       setSelectedConversation(null);
-      setMessages([]);
       const remaining = { ...unreadCountsRef.current };
       delete remaining[conversationId];
       publishReadState(remaining, conversationId);
@@ -350,82 +351,6 @@ function Messages() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!selectedConversation?.id) return;
-
-    const conversationId = selectedConversation.id;
-    const historyClearedAt = selectedConversation.historyClearedAt;
-    const requestId = ++requestRef.current;
-    let active = true;
-    let pendingMessages = [];
-
-    setMessages([]);
-    setLoadingMessages(true);
-    setError("");
-
-    // Subscribe before fetching so messages arriving
-    // during the fetch aren't lost.
-    const unsubscribe = subscribeToMessages(conversationId, (message) => {
-      if (!active) return;
-      if (
-        historyClearedAt &&
-        new Date(message.created_at) <= new Date(historyClearedAt)
-      )
-        return;
-
-      if (pendingMessages !== null) {
-        pendingMessages.push(message);
-      } else {
-        setMessages((current) =>
-          current.some((m) => m.id === message.id)
-            ? current
-            : [...current, message],
-        );
-
-        // Automatically mark incoming messages as read
-        // while this conversation is open.
-        if (message.sender_id !== user?.id) {
-          markMessagesAsRead(conversationId);
-        }
-      }
-    });
-
-    async function loadMessages() {
-      try {
-        const data = await fetchMessages(conversationId, historyClearedAt);
-
-        if (!active || requestId !== requestRef.current) return;
-
-        const combined = [...(data || []), ...pendingMessages];
-        const unique = Array.from(
-          new Map(combined.map((m) => [m.id, m])).values(),
-        );
-
-        unique.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-
-        pendingMessages = null;
-        setMessages(unique);
-      } catch (err) {
-        console.error(err);
-        if (active) setError("Unable to load messages.");
-      } finally {
-        if (active) setLoadingMessages(false);
-      }
-    }
-
-    loadMessages();
-
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [
-    selectedConversation?.id,
-    selectedConversation?.historyClearedAt,
-    user?.id,
-    markMessagesAsRead,
-  ]);
-
-  useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: "smooth",
       block: "end",
@@ -467,29 +392,10 @@ function Messages() {
       return;
     }
 
-    const conversationId = selectedConversation.id;
-
-    setSending(true);
     setError("");
     messageInputRef.current?.focus();
-
-    try {
-      const message = await sendMessage(conversationId, user.id, content);
-
-      if (message) {
-        setMessages((current) =>
-          current.some((m) => m.id === message.id)
-            ? current
-            : [...current, message],
-        );
-      }
-
+    if (await send(content)) {
       setNewMessage("");
-    } catch (err) {
-      console.error(err);
-      setError("Could not send your message.");
-    } finally {
-      setSending(false);
     }
   }
 
@@ -809,9 +715,9 @@ function Messages() {
                   <div ref={bottomRef} />
                 </div>
 
-                {error && (
+                {(messageError || error) && (
                   <p className="chat-error" role="alert">
-                    {error}
+                    {messageError || error}
                   </p>
                 )}
 
@@ -903,7 +809,6 @@ function Messages() {
                         aria-label={`Accept request from ${request.requesterName}`}
                         disabled={processingRequestId !== null}
                         onClick={() => {
-                          console.log("ACCEPT CLICKED", request.id);
                           handleCollaborationDecision(request.id, true);
                         }}
                       >
@@ -917,7 +822,6 @@ function Messages() {
                         aria-label={`Deny request from ${request.requesterName}`}
                         disabled={processingRequestId !== null}
                         onClick={() => {
-                          console.log("DENY CLICKED", request.id);
                           handleCollaborationDecision(request.id, false);
                         }}
                       >

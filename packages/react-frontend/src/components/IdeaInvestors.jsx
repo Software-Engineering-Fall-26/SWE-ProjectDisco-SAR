@@ -2,7 +2,11 @@ function safeHref(url) {
   try {
     const parsed = new URL(url);
 
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      !parsed.username &&
+      !parsed.password
+    ) {
       return parsed.href;
     }
   } catch {
