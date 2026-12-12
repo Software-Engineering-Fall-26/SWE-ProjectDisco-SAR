@@ -1,5 +1,11 @@
 # SWE-Project-SAR
 
+Disco is a web application that helps people develop, organize, and share ideas
+and find potential collaborators. Users can keep ideas private, share them with
+friends, or publish them to the Idea Board. They can connect with other members
+through profiles, friends, follows, and messages, and use AI-powered tools to
+enhance and analyze ideas or explore potential investors.
+
 
 
 9/24
@@ -105,6 +111,10 @@ Below is our Figma link to the UI prototype from the beginning stages of our pro
 
 ## Architecture Documents
 
+See the [architecture documentation](docs/architecture.md) for the stack and
+repository structure, and the [UML class diagram](docs/class-diagram.md) for the
+data models. The [docs folder](docs/) contains these documents and the diagram.
+
 ### High-level architecture
 
 Disco is a React web application hosted on Vercel. The browser connects to
@@ -164,15 +174,36 @@ quality and formatting.
 - **Vercel:** frontend hosting and serverless AI endpoints.
 
 ## Final SRD Document
-Below is our SRD Document link:
-
-[SRD](https://docs.google.com/document/d/1Df4Re54w3xq2j8Gf5KMSonTuoewKuoClnR8O9ZVrB1g/edit?usp=sharing)
-
-**NOTE**: The SRD.docx included in the repository is inaccurate and this link is the path to the updated, accurate SRD. Any information on the SRD should be found in this link and _not_ in the SRD.docx file.
+[View the SRD (PDF)](SRD%20%281%29.pdf) | [View the online SRD](https://docs.google.com/document/d/1Df4Re54w3xq2j8Gf5KMSonTuoewKuoClnR8O9ZVrB1g/edit?usp=sharing)
 
 ## Development Environment Setup
-Our Contributing information can be found here in the [CONTRIBUTING.md](CONTRIBUTING.md) file.
+
+Install Git and Node.js 22 with npm, then clone the repository and install the
+frontend dependencies:
+
+```bash
+git clone https://github.com/Software-Engineering-Fall-26/SWE-ProjectDisco-SAR.git
+cd SWE-ProjectDisco-SAR/packages/react-frontend
+npm ci
+```
+
+Create a `.env` file in the repository root using a development Supabase
+project's URL and public anonymous key. Add a server-side Groq key to use AI
+features:
+
+```dotenv
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+GROQ_API_KEY=your_groq_api_key
+```
+
+Never commit this file or put service-role or Groq keys in client-side
+variables. From `packages/react-frontend`, run `npm run dev` and open the URL
+printed in the terminal. See [CONTRIBUTING.md](CONTRIBUTING.md) for database
+setup prerequisites, style rules, and test commands.
 
 ## Class (Data Models) Diagram
+
+[Open the class diagram image](docs/class-diagram.png) | [View the Figma project](https://www.figma.com/make/49bp3RG7xZNdhFNw7epGfM/Clickable-Prototype-and-Class-Diagram?code-node-id=0-6&p=f&t=uMAq8tEPzyNM5FxW-0&fullscreen=1)
 
 ![Disco class diagram showing users, ideas, messages, conversations, interests, collaboration requests, comments, and notifications](docs/class-diagram.png)
