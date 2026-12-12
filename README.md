@@ -8,8 +8,6 @@ enhance and analyze ideas or explore potential investors.
 
 
 
-9/24
-I created a services and components folder within src so that everythign was more organized and scalable.
 
 components/IdeaForm.jsx: Contains the form used to add new ideas or edit existing ideas. It manages the title and description input fields and sends the completed form data back to the Ideas page.
 
