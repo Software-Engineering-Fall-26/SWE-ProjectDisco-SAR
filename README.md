@@ -102,3 +102,61 @@ A general-purpose website where users can share and organize their ideas, compar
 Below is our Figma link to the UI prototype from the beginning stages of our project:
 
 # Architecture Documents
+
+## High-level architecture
+
+Disco is a React web application hosted on Vercel. The browser connects to
+Supabase for authentication, database operations, file storage, and real-time
+updates. AI requests go through server-side endpoints, which verify the user's
+Supabase session before calling Groq.
+
+```mermaid
+flowchart LR
+    User[User's browser] --> FE[React frontend on Vercel]
+    FE -->|Auth, data, files, real-time| Supabase[Supabase]
+    Supabase --> DB[(PostgreSQL database)]
+    Supabase --> Storage[Profile picture storage]
+    FE -->|Authenticated AI requests| API[Server-side API endpoints]
+    API -->|Verify session| Supabase
+    API --> Groq[Groq API]
+    FE -->|Account operations| Edge[Supabase Edge Functions]
+    Edge --> Supabase
+    Edge --> LinkedIn[LinkedIn API]
+```
+
+| Layer | Technologies and responsibilities |
+| --- | --- |
+| Frontend | React, React Router, and CSS provide the pages and navigation. Vite runs the local development server and builds the app. |
+| Backend | Vercel serverless endpoints handle AI requests. Supabase Edge Functions handle operations such as account deletion and LinkedIn connection. Supabase database functions and policies enforce data access and support application workflows. |
+| Database and storage | Supabase PostgreSQL stores application data; Supabase Auth manages accounts and sessions; Supabase Storage holds profile pictures; Supabase Realtime delivers updates. |
+
+The frontend uses `@supabase/supabase-js` to communicate with Supabase. Tests use
+Vitest, React Testing Library, and Playwright. ESLint and Prettier check code
+quality and formatting.
+
+## Code structure
+
+- `packages/react-frontend/src/` contains React pages, application routes,
+  styles, and authentication context.
+- `packages/react-frontend/src/components/` contains reusable interface
+  components; `src/hooks/` contains shared React hooks; and `src/services/`
+  contains client-side data and API access.
+- `packages/react-frontend/api/` contains hosted AI endpoint handlers;
+  `packages/react-frontend/server/` contains their shared server logic and the
+  local Vite API plugin.
+- `packages/react-frontend/tests/` and test files alongside the source contain
+  browser, component, and unit tests.
+- `supabase/` contains SQL scripts for tables, policies, and database functions;
+  `supabase/functions/` contains Edge Functions. Some baseline database
+  definitions are hosted in Supabase and are not included in this repository.
+
+## Third-party services and APIs
+
+- **Supabase:** PostgreSQL database, authentication, storage, real-time updates,
+  and Edge Functions.
+- **Groq API:** idea enhancement, idea analysis, public-content screening, and
+  investor search. The API key is kept on the server.
+- **LinkedIn API:** optional account connection and profile information through
+  the LinkedIn OAuth flow.
+- **Google:** optional sign-in through Supabase Auth.
+- **Vercel:** frontend hosting and serverless AI endpoints.
