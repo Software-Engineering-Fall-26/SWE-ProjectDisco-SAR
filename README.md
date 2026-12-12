@@ -174,3 +174,5 @@ Below is our SRD Document link:
 Our Contributing information can be found here in the [CONTRIBUTING.md](CONTRIBUTING.md) file.
 
 ## Class (Data Models) Diagram
+
+![Disco class diagram showing users, ideas, messages, conversations, interests, collaboration requests, comments, and notifications](docs/class-diagram.png)
