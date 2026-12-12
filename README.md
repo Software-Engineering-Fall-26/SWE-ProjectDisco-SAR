@@ -93,17 +93,19 @@ Run browser UI tests with:
 npm run test:ui
 ```
 
-## Final Deliverables
+# Final Deliverables
 
-# Project Vision
-A general-purpose website where users can share and organize their ideas, compare them with existing public ideas, receive novelty ratings, and find collaborators. _Has this idea been done before? Who wants to help me with my idea? How can I organize and track my ideas?_ These are all problems we aim to solve. 
+## Project Vision
+A general-purpose website where users can share and organize their ideas, compare them with existing public ideas, receive novelty ratings, and find collaborators. _Has this idea been done before? Who wants to help me with my idea? How can I organize and track my ideas?_ These are all problems we aim to solve.
 
-# UI Prototype
+## UI Prototype
 Below is our Figma link to the UI prototype from the beginning stages of our project:
 
-# Architecture Documents
+[Clickable Figma UI](https://www.figma.com/make/49bp3RG7xZNdhFNw7epGfM/Clickable-Prototype-and-Class-Diagram?code-node-id=0-6&p=f&t=uMAq8tEPzyNM5FxW-0&fullscreen=1)
 
-## High-level architecture
+## Architecture Documents
+
+### High-level architecture
 
 Disco is a React web application hosted on Vercel. The browser connects to
 Supabase for authentication, database operations, file storage, and real-time
@@ -134,7 +136,7 @@ The frontend uses `@supabase/supabase-js` to communicate with Supabase. Tests us
 Vitest, React Testing Library, and Playwright. ESLint and Prettier check code
 quality and formatting.
 
-## Code structure
+### Code structure
 
 - `packages/react-frontend/src/` contains React pages, application routes,
   styles, and authentication context.
@@ -150,7 +152,7 @@ quality and formatting.
   `supabase/functions/` contains Edge Functions. Some baseline database
   definitions are hosted in Supabase and are not included in this repository.
 
-## Third-party services and APIs
+### Third-party services and APIs
 
 - **Supabase:** PostgreSQL database, authentication, storage, real-time updates,
   and Edge Functions.
@@ -160,3 +162,15 @@ quality and formatting.
   the LinkedIn OAuth flow.
 - **Google:** optional sign-in through Supabase Auth.
 - **Vercel:** frontend hosting and serverless AI endpoints.
+
+## Final SRD Document
+Below is our SRD Document link:
+
+[SRD](https://docs.google.com/document/d/1Df4Re54w3xq2j8Gf5KMSonTuoewKuoClnR8O9ZVrB1g/edit?usp=sharing)
+
+**NOTE**: The SRD.docx included in the repository is inaccurate and this link is the path to the updated, accurate SRD. Any information on the SRD should be found in this link and _not_ in the SRD.docx file.
+
+## Development Environment Setup
+Our Contributing information can be found here in the [CONTRIBUTING.md](CONTRIBUTING.md) file.
+
+## Class (Data Models) Diagram
